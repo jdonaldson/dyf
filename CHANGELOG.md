@@ -17,14 +17,14 @@ documented demos, the data builders and `puppet/`.
 `BridgeIndex` was their only consumer, using them to seed anchor selection, and the seeding
 did not help. Measured as `BridgeIndex` recall@10 (200 anchors, 10k-point samples, three
 seeds; `benchmarks/super_connector_seed_value_2026_12_14.py`), super-connector seeds against
-no seeds were +0.007 on banking77, −0.065 on sec10quant, and none were found on ag_news; random
+no seeds were +0.009 on banking77, −0.082 on sec10quant, and none were found on ag_news; random
 seeds of the same count did as well on banking77. On a fixture with 50 planted bridges
 between five clusters they recovered none, on any of eight seeds, with either dyf-rs 0.12.0
 or 0.13.0. At the derived resolution the LSH buckets merge clusters, so the bridge test (low
 similarity to one's own bucket centroid) picks members of merged buckets; local centrality
 used an absolute 0.3 cosine and effectively counted facets. The "10x better coverage than
 random anchors" in the docstring was never measured: shipped `BridgeIndex` was below
-200 random anchors on ag_news (0.815 vs 0.823) and sec10quant (0.788 vs 0.830). `BridgeIndex`
+200 random anchors on ag_news (0.860 vs 0.873) and sec10quant (0.834 vs 0.888). `BridgeIndex`
 also loses its unused `facet_num_bits` and `dense_percentile` fields.
 
 **`get_kmeans_init`.** It returned farthest-point centroids drawn from "stable" bridge points
@@ -63,7 +63,7 @@ the same mean split, reproduced at only 0.72 / 0.36 / 0.23. Costs: 0.37 s vs
 
 **`BridgeIndex` anchors are farthest-point sampling over all points.** Bridge-only candidates
 and super-connector seeds are gone (see Removed). Recall@10 at 200 anchors on 10k points,
-three seeds: banking77 0.875 → 0.891, ag_news 0.815 → 0.861, sec10quant 0.788 → 0.877; the
+three seeds: banking77 0.956 → 0.979, ag_news 0.860 → 0.918, sec10quant 0.834 → 0.945; the
 fit also skips two `DensityClassifier` fits. Both scan about 1,400 points per query, so the
 gain is not a larger candidate set. Anchor sets change. `select_orthogonal_anchors`
 now defaults to no seeds (previously it computed super connectors) and `use_bridges=False`;
@@ -96,6 +96,26 @@ Voronoi re-cut was a different community. Near 0 means the cell is the community
 after; near 1 means a small seed's cell swallowed a region — the bench has one 150k-point brain
 community and one 19k droplet community at 0.94 (`KNOWN_ISSUES.md` #14). Free: the pre-re-cut
 labels were already in hand and are now kept for one comparison.
+
+### Fixed
+
+**`BridgeIndex.evaluate_recall` capped recall at (k−1)/k.** Queries are drawn from the corpus;
+the ground truth excluded the query point but the index's answer did not, so the query was
+always its own top hit and one of k slots always counted as a miss. Every well-tuned index
+read exactly 0.900 at k = 10. The index side now drops the query point too, and a test checks
+that an exhaustive index scores 1.0. Comparisons between anchor choices were unaffected (every
+arm paid the same slot); the recall figures in this changelog are from the fixed evaluator.
+The module's tuning table ("~87% / ~97% / ~98.6%", no corpus given) is replaced by
+measurements on three corpora: 0.94–1.00 / 0.998–1.00 / 1.00
+(`benchmarks/bridge_index_presets_2026_12_14.py`).
+
+**Two orphan claims in `ontology.py` docstrings.** `mine_dag_chains` said "~100% of extracted
+chains follow monotonic diversity gradient"; that holds by construction, since every edge
+points from higher to lower diversity, and now says so. `build_unified_ontology` claimed
+"~96% coverage vs ~89% for single-threshold approach" with no source; its 0.55 / 0.45
+thresholds admit 99–100% of neighbour pairs on SEC text and MoCap
+(`benchmarks/audit_absolute_thresholds.py`), so the two tiers it describes are not separated
+by them on real corpora. The number is removed and the docstring points to `KNOWN_ISSUES.md`.
 
 ### Documented
 

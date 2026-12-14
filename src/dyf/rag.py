@@ -7,9 +7,10 @@ neighbourhoods of its nearest anchors.
 
 The name is historical. Until 2026-12-14 anchors were drawn only from LSH "bridge"
 points and seeded with "super connectors"; both lost recall to plain farthest-point
-sampling over every point (recall@10 at 200 anchors, 10k points:
-banking77 0.875 → 0.891, ag_news 0.815 → 0.861, sec10quant 0.788 → 0.877;
-`benchmarks/super_connector_seed_value_2026_12_14.py`), so both were removed.
+sampling over every point at about the same number of points scanned (recall@10 at
+200 anchors, 10k points: banking77 0.956 → 0.979, ag_news 0.860 → 0.918, sec10quant
+0.834 → 0.945; `benchmarks/super_connector_seed_value_2026_12_14.py`), so both were
+removed.
 
 Example:
     >>> from dyf import BridgeIndex
@@ -18,13 +19,16 @@ Example:
     >>> candidates = index.query(query_embedding, k=10)
     >>> print(index.summary())
 
-Tuning:
-    - Speed priority: n_anchors=1000, n_query_anchors=10, expansion_k=200
-      → ~87% recall, ~2000 candidates/query
+Tuning (recall@10 / points scanned per query, measured on 30k-point samples of ag_news and
+sec10quant text embeddings and all 13k of banking77;
+`benchmarks/bridge_index_presets_2026_12_14.py`). Recall depends on the corpus; check yours
+with `evaluate_recall`:
+    - Speed: n_anchors=1000, n_query_anchors=10, expansion_k=200
+      → 0.94–1.00 recall, 1,000–1,600 points
     - Balanced: n_anchors=1500, n_query_anchors=20, expansion_k=400
-      → ~97% recall, ~8000 candidates/query
-    - Quality priority: n_anchors=1500, n_query_anchors=30, expansion_k=500
-      → ~98.6% recall, ~15000 candidates/query
+      → 0.998–1.00 recall, 2,300–4,900 points
+    - Quality: n_anchors=1500, n_query_anchors=30, expansion_k=500
+      → 1.00 recall, 3,400–7,900 points
 
 Facet Diversification:
     >>> from dyf import diversify_by_facet
@@ -439,9 +443,12 @@ class BridgeIndex:
             all_sims[query_idx] = -np.inf  # Exclude self
             gt_indices = set(np.argsort(all_sims)[-k:])
 
-            # Index results
-            idx_indices, _ = self.query(query, k=k)
-            idx_set = set(idx_indices)
+            # Index results, with the query point itself excluded exactly as in the ground
+            # truth. Until 2026-12-14 the index side kept it: the query is its own top hit,
+            # so one of k slots was always "wrong" and recall could not exceed (k-1)/k —
+            # every preset read exactly 0.900 at k=10 once the index was good enough.
+            idx_indices, _ = self.query(query, k=k + 1)
+            idx_set = set([int(i) for i in idx_indices if i != query_idx][:k])
 
             # Calculate recall
             recall = len(gt_indices & idx_set) / k

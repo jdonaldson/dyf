@@ -2,7 +2,10 @@
 
 ⚠ Historical: ran 2026-12-14 against dyf 0dc4f6c (dyf-rs 0.13.0). The result removed
 `find_super_connectors` and `BridgeIndex.get_super_connectors`, so this no longer imports
-against later dyf; check out 0dc4f6c to rerun. Results in the sibling `_results.json`.
+against later dyf; check out 0dc4f6c to rerun. Results in the sibling `_results.json`, which
+used the evaluator that capped recall at 0.9; `_uncapped_results.json` is the same run on
+0dc4f6c with the evaluate_recall fix patched in (uncapped means 0.956 / 0.860 / 0.834 shipped,
+0.979 / 0.918 / 0.945 fps_all). Verdicts unchanged.
 
 Result: seeding failed the rule (banking77 +0.007 vs no seeds and +0.001 vs random seeds;
 sec10quant -0.065; ag_news found none). fps_all beat shipped on all three sets

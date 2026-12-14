@@ -456,7 +456,8 @@ def mine_dag_chains(
         - Low diversity points (decades, months) have highly coherent neighbors
         - High diversity points sit at intersections of multiple topics
         - Chains often converge to common "sinks" (abstract concepts)
-        - ~100% of extracted chains follow monotonic diversity gradient
+        - Every chain is monotonic in diversity by construction: each edge points from
+          the higher-diversity node to the lower one
     """
     # Normalize + build k-NN graph
     embeddings, neighbors, similarities = _prepare_knn_graph(embeddings, k_neighbors)
@@ -1110,7 +1111,10 @@ def build_unified_ontology(
     3. Add bridge edges to connect them
     4. Exclude "double outliers" that don't fit either
 
-    This achieves ~96% coverage vs ~89% for single-threshold approach.
+    The 0.55 / 0.45 defaults are absolute cosines; on SEC text and MoCap both admit 99–100% of
+    neighbour pairs, so the two tiers are not separated by them on real corpora
+    (KNOWN_ISSUES.md, P2 sweep: `ontology.py`). An earlier "~96% vs ~89% coverage" claim had
+    no source and was removed.
 
     Args:
         embeddings: Embeddings to analyze (n, d). Will be L2-normalized.

@@ -283,6 +283,18 @@ class TestBridgeIndex:
         # Recall should be between 0 and 1
         assert 0.0 <= metrics["recall"] <= 1.0
 
+    def test_evaluate_recall_reaches_one_on_exhaustive_index(self, sample_embeddings):
+        """Regression: in-corpus queries found themselves as top hit while the ground truth
+        excluded self, capping recall at (k-1)/k — every preset read exactly 0.900. With
+        neighbourhoods covering the whole corpus, search is exact and recall must be 1.0."""
+        n = len(sample_embeddings)
+        index = BridgeIndex(n_anchors=10, n_query_anchors=10, expansion_k=n)
+        index.fit(sample_embeddings, verbose=False)
+
+        metrics = index.evaluate_recall(n_queries=50, k=10)
+        assert metrics["avg_candidates"] == n
+        assert metrics["recall"] == 1.0
+
     def test_bridge_index_with_sparse_points(self, clustered_embeddings):
         """Test adding sparse region points."""
         index = BridgeIndex(n_anchors=100, include_sparse_points=20)
