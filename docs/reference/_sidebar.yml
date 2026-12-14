@@ -17,7 +17,6 @@ website:
       - reference/BridgeIndex.qmd
       - reference/select_orthogonal_anchors.qmd
       - reference/diversify_by_facet.qmd
-      - reference/get_kmeans_init.qmd
       - reference/compute_neighbor_diversity.qmd
       - reference/compute_hub_score.qmd
       - reference/mine_dag_chains.qmd

@@ -328,7 +328,6 @@ from .rag import (
     FacetDiverseResult,
     OrthogonalAnchorResult,
     diversify_by_facet,
-    get_kmeans_init,
     select_orthogonal_anchors,
 )
 
@@ -378,7 +377,6 @@ __all__ = [
     "FacetDiverseResult",
     "select_orthogonal_anchors",
     "diversify_by_facet",
-    "get_kmeans_init",
     # Ontology
     "DAGChain",
     "DAGMiningResult",

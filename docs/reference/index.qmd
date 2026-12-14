@@ -31,7 +31,6 @@ Bridge-aware retrieval, anchor selection, and ontology construction.
 | [BridgeIndex](BridgeIndex.qmd#dyf.BridgeIndex) | Two-tier RAG index using bridge-based anchors for efficient retrieval. |
 | [select_orthogonal_anchors](select_orthogonal_anchors.qmd#dyf.select_orthogonal_anchors) | Select k maximally spread anchors using greedy farthest-point sampling. |
 | [diversify_by_facet](diversify_by_facet.qmd#dyf.diversify_by_facet) | Select k items from k different semantic facets (buckets). |
-| [get_kmeans_init](get_kmeans_init.qmd#dyf.get_kmeans_init) | Get bridge-seeded initial centroids for k-means/IVF index construction. |
 | [compute_neighbor_diversity](compute_neighbor_diversity.qmd#dyf.compute_neighbor_diversity) | Compute neighbor diversity for each point. |
 | [compute_hub_score](compute_hub_score.qmd#dyf.compute_hub_score) | Compute hub score for each point in the embedding space. |
 | [mine_dag_chains](mine_dag_chains.qmd#dyf.mine_dag_chains) | Mine DAG (directed acyclic graph) structures from embedding space. |

@@ -27,6 +27,18 @@ random anchors" in the docstring was never measured: shipped `BridgeIndex` was b
 200 random anchors on ag_news (0.815 vs 0.823) and sec10quant (0.788 vs 0.830). `BridgeIndex`
 also loses its unused `facet_num_bits` and `dense_percentile` fields.
 
+**`get_kmeans_init`.** It returned farthest-point centroids drawn from "stable" bridge points
+as a k-means/IVF start, claiming "+1% recall over k-means++" and "17–24% fewer bucket probes".
+Measured as IVF recall@10 after sklearn k-means (100 lists, ~9.5k base points, 500 held-out
+queries, three seeds) at a matched budget of 500 points scanned per query, it scored minus
+k-means++ −0.003 / +0.010 / −0.007 on banking77 / ag_news / sec10quant, and minus
+farthest-point over all points at most +0.005; random starting points did as well as
+k-means++ (`benchmarks/kmeans_init_matched_budget_2026_12_14.py`). Compared at equal *probe*
+count it does lead k-means++ by up to 0.02
+(`benchmarks/kmeans_init_bridge_candidates_2026_12_14.py`), but only because farthest-point
+starts leave uneven lists (size CV 0.53–0.67 vs 0.36–0.44), so each probe scans about 25%
+more points. It also cost five classifier fits. Use `KMeans(init="k-means++")`.
+
 ### Added
 
 **`DensityClassifier.fit_centered_pca` (dyf-rs ≥ 0.13.0).**
@@ -52,10 +64,10 @@ the same mean split, reproduced at only 0.72 / 0.36 / 0.23. Costs: 0.37 s vs
 **`BridgeIndex` anchors are farthest-point sampling over all points.** Bridge-only candidates
 and super-connector seeds are gone (see Removed). Recall@10 at 200 anchors on 10k points,
 three seeds: banking77 0.875 → 0.891, ag_news 0.815 → 0.861, sec10quant 0.788 → 0.877; the
-fit also skips two `DensityClassifier` fits. Anchor sets change. `select_orthogonal_anchors`
+fit also skips two `DensityClassifier` fits. Both scan about 1,400 points per query, so the
+gain is not a larger candidate set. Anchor sets change. `select_orthogonal_anchors`
 now defaults to no seeds (previously it computed super connectors) and `use_bridges=False`;
-bridge candidates remain opt-in. `get_kmeans_init` still draws its candidates from bridge
-points and was not re-measured.
+bridge candidates remain opt-in.
 
 **Every `DensityClassifier` PCA now converges (dyf-rs ≥ 0.13.0).** The 20-step power
 iteration stopped on a step count, not on convergence: on the nine bench sets its worst

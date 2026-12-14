@@ -10,7 +10,6 @@ from dyf import (
     OrthogonalAnchorResult,
     check_rust_available,
     diversify_by_facet,
-    get_kmeans_init,
     select_orthogonal_anchors,
 )
 
@@ -70,7 +69,7 @@ def _bridges(X, percentile=None, seed=42, min_bucket_size=10):
 
 @pytest.mark.skipif(not check_rust_available(), reason="Rust extension not available")
 class TestRelativeBridgeThreshold:
-    """Bridge detection (still used by `get_kmeans_init` and `use_bridges=True`) must use a
+    """Bridge detection (still used by `use_bridges=True`) must use a
     threshold relative to the corpus. These regressions used to run through
     `find_super_connectors`, removed 2026-12-14; they now test the primitive directly."""
 
@@ -405,76 +404,6 @@ class TestFacetDiversification:
         # All bucket IDs should be unique
         assert len(set(result.bucket_ids)) == result.buckets_covered
         assert result.buckets_covered == len(result)
-
-
-@pytest.mark.skipif(not check_rust_available(), reason="Rust extension not available")
-class TestKmeansInit:
-    def test_get_kmeans_init_basic(self, sample_embeddings):
-        """Test basic k-means initialization."""
-        init = get_kmeans_init(sample_embeddings, nlist=20, verbose=False)
-
-        assert isinstance(init, np.ndarray)
-        assert init.shape == (20, sample_embeddings.shape[1])
-        assert init.dtype == np.float32
-        # Behavioural: 20 *distinct*, non-degenerate centroids. Padding to the requested
-        # count with zeros or duplicates would satisfy the shape assertions above.
-        assert len(np.unique(init, axis=0)) == 20, "duplicate centroids returned"
-        assert np.all(np.abs(init).sum(axis=1) > 0), "all-zero centroid row"
-
-    def test_get_kmeans_init_normalized(self, sample_embeddings):
-        """Test that initial centroids are normalized."""
-        init = get_kmeans_init(sample_embeddings, nlist=20, verbose=False)
-
-        norms = np.linalg.norm(init, axis=1)
-        np.testing.assert_allclose(norms, 1.0, atol=1e-5)
-
-    def test_get_kmeans_init_with_stable_bridges(self, clustered_embeddings):
-        """Test k-means init with stable bridge preference."""
-        init = get_kmeans_init(
-            clustered_embeddings,
-            nlist=30,
-            use_stable_bridges=True,
-            num_stability_seeds=3,
-            stability_threshold=2,
-            verbose=False,
-        )
-
-        assert init.shape[0] == 30
-
-    def test_get_kmeans_init_single_seed(self, sample_embeddings):
-        """Test k-means init with single seed (no stability)."""
-        init = get_kmeans_init(sample_embeddings, nlist=20, use_stable_bridges=False, verbose=False)
-
-        assert init.shape[0] == 20
-
-    def test_get_kmeans_init_with_sklearn(self, clustered_embeddings):
-        """Test that k-means init works with sklearn."""
-        from sklearn.cluster import KMeans
-
-        init = get_kmeans_init(clustered_embeddings, nlist=10, verbose=False)
-
-        # Should work as init for sklearn KMeans
-        kmeans = KMeans(n_clusters=10, init=init, n_init=1, max_iter=10)
-        kmeans.fit(clustered_embeddings)
-
-        assert len(kmeans.labels_) == len(clustered_embeddings)
-        assert kmeans.cluster_centers_.shape == (10, clustered_embeddings.shape[1])
-        # Behavioural: the init has to be usable, not merely well-shaped. A degenerate init
-        # (duplicate or zero rows) collapses clusters, which the shape assertions miss.
-        assert len(np.unique(kmeans.labels_)) >= 5, "init collapsed the clustering"
-        assert np.isfinite(kmeans.inertia_) and kmeans.inertia_ > 0
-        # Should beat a random init on this deliberately clustered fixture
-        random_km = KMeans(n_clusters=10, init="random", n_init=1, max_iter=10, random_state=0)
-        random_km.fit(clustered_embeddings)
-        assert kmeans.inertia_ <= random_km.inertia_ * 1.5
-
-    def test_get_kmeans_init_large_nlist(self, sample_embeddings):
-        """Test with nlist larger than available bridges."""
-        # Request more centroids than likely bridges
-        init = get_kmeans_init(sample_embeddings, nlist=200, verbose=False)
-
-        # Should still return requested number (with padding)
-        assert init.shape[0] == 200
 
 
 # Import DAG mining functions

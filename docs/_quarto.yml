@@ -93,7 +93,6 @@ quartodoc:
         - BridgeIndex
         - select_orthogonal_anchors
         - diversify_by_facet
-        - get_kmeans_init
         - compute_neighbor_diversity
         - compute_hub_score
         - mine_dag_chains

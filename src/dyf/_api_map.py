@@ -100,7 +100,6 @@ API_GROUPS: dict[str, APIGroup] = {
             "FacetDiverseResult",
             "select_orthogonal_anchors",
             "diversify_by_facet",
-            "get_kmeans_init",
             "rerank_standard",
             "rerank_mmr",
             "rerank_bridge_boost",
