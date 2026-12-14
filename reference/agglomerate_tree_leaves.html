@@ -1007,6 +1007,7 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
   <li><a href="#dyf.agglomerate_tree_leaves" id="toc-dyf.agglomerate_tree_leaves" class="nav-link active" data-scroll-target="#dyf.agglomerate_tree_leaves">agglomerate_tree_leaves</a>
   <ul class="collapse">
   <li><a href="#parameters" id="toc-parameters" class="nav-link" data-scroll-target="#parameters">Parameters</a></li>
+  <li><a href="#raises" id="toc-raises" class="nav-link" data-scroll-target="#raises">Raises</a></li>
   <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
   </ul></li>
   </ul>
@@ -1021,17 +1022,25 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 
 <section id="dyf.agglomerate_tree_leaves" class="level1">
 <h1>agglomerate_tree_leaves</h1>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>agglomerate_tree_leaves(idx, coords, embeddings, n_groups<span class="op">=</span><span class="dv">50</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>agglomerate_tree_leaves(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    idx,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    coords,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    embeddings,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    n_groups<span class="op">=</span><span class="va">None</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    init_centroids<span class="op">=</span><span class="va">None</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Agglomerate DYF tree leaves into ~n_groups using embedding centroids.</p>
 <p>Walks the tree to find leaf nodes, computes per-leaf embedding centroids, then uses complete linkage to merge leaves into n_groups agglomerated clusters. After initial assignment, reassigns individual points to their nearest bucket centroid to clean up impure leaves and bad merges.</p>
+<p>The reassignment is spherical k-means, so the result is one of many near-equivalent solutions and its group ids are arbitrary: rerun on slightly different data (an extended index, the next time window) and the groups reshuffle. Pass the previous result’s <code>centroids</code> as <code>init_centroids</code> to start from them instead of from the leaf merge. Group <code>i</code> is then the group that grew from row <code>i</code>, so ids carry over and the solution stays near the old one. On quarterly stock-correlation windows this kept 75% of groups (Jaccard &gt;= 0.5) against 41% for refitting, at the same within-group co-movement (sec10quant, 2026-11-01).</p>
+<p>Warm-started ids are stable even when the data under them is not: a group can keep its id while its members turn over, and a structural break leaves the ids in place. Watch <code>mean_cosine</code> against the previous run, and use a separate break check where that matters.</p>
 <section id="parameters" class="level2 doc-section doc-section-parameters">
 <h2 class="doc-section doc-section-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 10%">
-<col style="width: 7%">
-<col style="width: 70%">
-<col style="width: 10%">
+<col style="width: 4%">
+<col style="width: 2%">
+<col style="width: 88%">
+<col style="width: 3%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -1063,8 +1072,33 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <tr class="even">
 <td>n_groups</td>
 <td></td>
-<td>Target number of agglomerated buckets (default 50).</td>
-<td><code>50</code></td>
+<td>Target number of agglomerated buckets (default 50). With <code>init_centroids</code> the count is <code>len(init_centroids)</code>; leave this unset.</td>
+<td><code>None</code></td>
+</tr>
+<tr class="odd">
+<td>init_centroids</td>
+<td></td>
+<td>Optional (k, D) array, usually a previous result’s <code>centroids</code>, in the same embedding space as <code>embeddings</code>. Skips the leaf merge; group ids are row indices; a group that gets no points keeps its row and is listed in <code>empty_groups</code>. The tree is still read for <code>item_leaf_map</code>.</td>
+<td><code>None</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="raises" class="level2 doc-section doc-section-raises">
+<h2 class="doc-section doc-section-raises anchored" data-anchor-id="raises">Raises</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td></td>
+<td><a href="`ValueError`">ValueError</a></td>
+<td><code>init_centroids</code> has the wrong shape or dimension, contains non-finite values or a zero row, or disagrees with <code>n_groups</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -1123,9 +1157,24 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <tr class="even">
 <td></td>
 <td></td>
-<td>When the tree has fewer than two leaves, <code>.ok</code> is False and the array fields</td>
+<td>Also carries <code>centroids</code> (row <code>i</code> = group <code>i</code>), <code>empty_groups</code> and</td>
 </tr>
 <tr class="odd">
+<td></td>
+<td></td>
+<td><code>mean_cosine</code>. Without <code>init_centroids</code>, ids are relabelled to</td>
+</tr>
+<tr class="even">
+<td></td>
+<td></td>
+<td><code>0..n_groups-1</code> after reassignment, so <code>centroids</code> has no gaps.</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td></td>
+<td>When the tree has fewer than two leaves, <code>.ok</code> is False and the array fields</td>
+</tr>
+<tr class="even">
 <td></td>
 <td></td>
 <td>are None — check <code>.ok</code> rather than testing <code>point_labels is None</code>.</td>

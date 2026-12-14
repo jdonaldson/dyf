@@ -1026,12 +1026,14 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    k,</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    seed_indices<span class="op">=</span><span class="va">None</span>,</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    candidate_indices<span class="op">=</span><span class="va">None</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    use_bridges<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    global_num_bits<span class="op">=</span><span class="dv">12</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    use_bridges<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    global_num_bits<span class="op">=</span><span class="va">None</span>,</span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    seed<span class="op">=</span><span class="dv">42</span>,</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Select k maximally spread anchors using greedy farthest-point sampling.</p>
-<p>Achieves ~87% of full-bridge recall with ~22% of anchors by eliminating redundancy in anchor placement.</p>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    min_bucket_size<span class="op">=</span><span class="dv">20</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Select exactly <code>k</code> maximally spread anchors using greedy farthest-point sampling.</p>
+<p><code>k</code> is the total count. Seeds are included first; when there are more seeds than <code>k</code>, the same farthest-point rule picks <code>k</code> of them, so the result is always <code>min(k, available points)</code> long.</p>
+<p>The defaults are no seeds and every point as a candidate. Until 2026-12-14 the defaults were super-connector seeds and bridge-point candidates; measured as <code>BridgeIndex</code> recall@10 at 200 anchors on 10k points, both lost to plain farthest-point sampling on all three corpora (banking77, ag_news, sec10quant; <code>benchmarks/super_connector_seed_value_2026_12_14.py</code>), and super connectors were removed.</p>
 <section id="parameters" class="level2 doc-section doc-section-parameters">
 <h2 class="doc-section doc-section-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <table class="caption-top table">
@@ -1053,38 +1055,44 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <tr class="even">
 <td>k</td>
 <td><a href="`int`">int</a></td>
-<td>Number of anchors to select</td>
+<td>Number of anchors to select (exact)</td>
 <td><em>required</em></td>
 </tr>
 <tr class="odd">
 <td>seed_indices</td>
 <td><a href="`numpy`">np</a>.<a href="`numpy.ndarray`">ndarray</a> | None</td>
-<td>Initial seed points (default: super connectors)</td>
+<td>Initial seed points (default: none; selection starts from the first candidate)</td>
 <td><code>None</code></td>
 </tr>
 <tr class="even">
 <td>candidate_indices</td>
 <td><a href="`numpy`">np</a>.<a href="`numpy.ndarray`">ndarray</a> | None</td>
-<td>Pool to select from (default: bridges or all points)</td>
+<td>Pool to select from (default: all points, or bridge points when <code>use_bridges</code>)</td>
 <td><code>None</code></td>
 </tr>
 <tr class="odd">
 <td>use_bridges</td>
 <td><a href="`bool`">bool</a></td>
-<td>If True and candidate_indices is None, use bridge points</td>
-<td><code>True</code></td>
+<td>If True and candidate_indices is None, restrict candidates to LSH bridge points. Off by default: it lowered recall where measured.</td>
+<td><code>False</code></td>
 </tr>
 <tr class="even">
 <td>global_num_bits</td>
-<td><a href="`int`">int</a></td>
-<td>LSH bits for bridge detection</td>
-<td><code>12</code></td>
+<td><a href="`int`">int</a> | None</td>
+<td>LSH bits for bridge detection when <code>use_bridges</code>. Default derives the resolution from <code>n_points</code> (see :func:<code>_derive_num_bits</code>).</td>
+<td><code>None</code></td>
 </tr>
 <tr class="odd">
 <td>seed</td>
 <td><a href="`int`">int</a></td>
-<td>Random seed</td>
+<td>Random seed for bridge detection</td>
 <td><code>42</code></td>
+</tr>
+<tr class="even">
+<td>min_bucket_size</td>
+<td><a href="`int`">int</a></td>
+<td>Used when deriving <code>global_num_bits</code>.</td>
+<td><code>20</code></td>
 </tr>
 </tbody>
 </table>

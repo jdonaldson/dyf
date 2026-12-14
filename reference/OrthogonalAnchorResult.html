@@ -1022,7 +1022,7 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <h1>OrthogonalAnchorResult</h1>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>OrthogonalAnchorResult(indices, seed_indices, candidate_source)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Result of orthogonal anchor selection.</p>
-<p>Orthogonal anchors are maximally spread points selected using greedy farthest-point sampling. Starting from seed points (typically super connectors), each subsequent anchor is chosen to maximize minimum distance from all previously selected anchors.</p>
+<p>Orthogonal anchors are maximally spread points selected using greedy farthest-point sampling. Starting from any seed points given, each subsequent anchor is chosen to maximize minimum distance from all previously selected anchors.</p>
 <section id="attributes" class="level2 doc-section doc-section-attributes">
 <h2 class="doc-section doc-section-attributes anchored" data-anchor-id="attributes">Attributes</h2>
 <table class="caption-top table">
@@ -1042,7 +1042,7 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <tr class="even">
 <td>seed_indices</td>
 <td><a href="`numpy`">np</a>.<a href="`numpy.ndarray`">ndarray</a></td>
-<td>Initial seed indices (e.g., super connectors)</td>
+<td>Initial seed indices (empty when none were given)</td>
 </tr>
 <tr class="odd">
 <td>candidate_source</td>

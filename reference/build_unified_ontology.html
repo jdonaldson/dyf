@@ -1033,7 +1033,7 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Build a unified ontology that covers both dense and sparse embedding regions.</p>
 <p>Uses a two-tier approach: 1. Build main ontology with high similarity threshold (dense regions) 2. Build outlier ontology with lower threshold (sparse regions) 3. Add bridge edges to connect them 4. Exclude “double outliers” that don’t fit either</p>
-<p>This achieves ~96% coverage vs ~89% for single-threshold approach.</p>
+<p>The 0.55 / 0.45 defaults are absolute cosines; on SEC text and MoCap both admit 99–100% of neighbour pairs, so the two tiers are not separated by them on real corpora (KNOWN_ISSUES.md, P2 sweep: <code>ontology.py</code>). An earlier “~96% vs ~89% coverage” claim had no source and was removed.</p>
 <section id="parameters" class="level2 doc-section doc-section-parameters">
 <h2 class="doc-section doc-section-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <table class="caption-top table">

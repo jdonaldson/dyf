@@ -1031,13 +1031,14 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Build a DYF recursive tree over embeddings.</p>
 <p>At each level, fits a DensityClassifier with <code>num_bits</code> bits, producing up to 2^num_bits children per node. Centroid similarities are stored as per-point margins for boundary persistence analysis.</p>
+<p>The tree partitions <strong>directions</strong>, not positions. Every fit path in the underlying <code>DensityClassifier</code> L2-normalises each row before PCA and hashing, so two points with the same direction and different norms land in the same leaf. That is the right geometry for embeddings (already unit-norm) and for PCA scores whose norm is a nuisance — on scRNA-seq PCA-50 the norm is library size and cell-cycle amplitude, and removing it measurably helps (<code>KNOWN_ISSUES.md</code> #11: an un-normalised tree cost 0.1–0.45 ARI on every such dataset). It is the wrong geometry for low-dimensional raw features whose norm <em>is</em> the structure: two concentric rings centred at the origin are the same set of directions and become indistinguishable (leaf purity at chance). For such data, pre-scale so the norm is uninformative, or use a connectivity / density method instead.</p>
 <section id="parameters" class="level2 doc-section doc-section-parameters">
 <h2 class="doc-section doc-section-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 7%">
-<col style="width: 4%">
-<col style="width: 81%">
+<col style="width: 3%">
+<col style="width: 82%">
 <col style="width: 6%">
 </colgroup>
 <thead>
@@ -1052,7 +1053,7 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <tr class="odd">
 <td>embeddings</td>
 <td></td>
-<td>(n, d) array of embedding vectors.</td>
+<td>(n, d) array of embedding vectors. Rows are L2-normalised internally (see above); passing unit vectors is not required but is what the geometry assumes.</td>
 <td><em>required</em></td>
 </tr>
 <tr class="even">
@@ -1092,9 +1093,9 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <h2 class="doc-section doc-section-returns anchored" data-anchor-id="returns">Returns</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 9%">
-<col style="width: 9%">
-<col style="width: 80%">
+<col style="width: 7%">
+<col style="width: 7%">
+<col style="width: 84%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -1107,7 +1108,37 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <tr class="odd">
 <td></td>
 <td></td>
-<td>Tree dict with keys: children, indices, depth, point_margin_map.</td>
+<td>Tree dict with keys: children, indices, depth, point_margin_map, build_params.</td>
+</tr>
+<tr class="even">
+<td></td>
+<td></td>
+<td><code>build_params</code> records the arguments this build actually used, so</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td></td>
+<td><code>write_lazy_index</code> can store the truth instead of guessing. Before this was added,</td>
+</tr>
+<tr class="even">
+<td></td>
+<td></td>
+<td>a caller who omitted <code>build_params=</code> got <code>num_bits=3, min_leaf_size=4, seed=42</code></td>
+</tr>
+<tr class="odd">
+<td></td>
+<td></td>
+<td>written into the file — this function’s <em>defaults</em>, presented as recorded fact. A 50k</td>
+</tr>
+<tr class="even">
+<td></td>
+<td></td>
+<td>product index built with <code>num_bits=2, min_leaf_size=64</code> reported 3 and 4, so</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td></td>
+<td>rebuilding from the recorded params produced 19,974 leaves instead of 842.</td>
 </tr>
 </tbody>
 </table>

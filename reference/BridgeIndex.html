@@ -1013,7 +1013,6 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
   <li><a href="#dyf.BridgeIndex.evaluate_recall" id="toc-dyf.BridgeIndex.evaluate_recall" class="nav-link" data-scroll-target="#dyf.BridgeIndex.evaluate_recall">evaluate_recall</a></li>
   <li><a href="#dyf.BridgeIndex.fit" id="toc-dyf.BridgeIndex.fit" class="nav-link" data-scroll-target="#dyf.BridgeIndex.fit">fit</a></li>
   <li><a href="#dyf.BridgeIndex.get_anchors" id="toc-dyf.BridgeIndex.get_anchors" class="nav-link" data-scroll-target="#dyf.BridgeIndex.get_anchors">get_anchors</a></li>
-  <li><a href="#dyf.BridgeIndex.get_super_connectors" id="toc-dyf.BridgeIndex.get_super_connectors" class="nav-link" data-scroll-target="#dyf.BridgeIndex.get_super_connectors">get_super_connectors</a></li>
   <li><a href="#dyf.BridgeIndex.query" id="toc-dyf.BridgeIndex.query" class="nav-link" data-scroll-target="#dyf.BridgeIndex.query">query</a></li>
   <li><a href="#dyf.BridgeIndex.query_batch" id="toc-dyf.BridgeIndex.query_batch" class="nav-link" data-scroll-target="#dyf.BridgeIndex.query_batch">query_batch</a></li>
   <li><a href="#dyf.BridgeIndex.summary" id="toc-dyf.BridgeIndex.summary" class="nav-link" data-scroll-target="#dyf.BridgeIndex.summary">summary</a></li>
@@ -1036,22 +1035,18 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    n_query_anchors<span class="op">=</span><span class="dv">10</span>,</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    expansion_k<span class="op">=</span><span class="dv">200</span>,</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    global_num_bits<span class="op">=</span><span class="va">None</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    facet_num_bits<span class="op">=</span><span class="va">None</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    dense_percentile<span class="op">=</span><span class="dv">75</span>,</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    min_bucket_size<span class="op">=</span><span class="dv">20</span>,</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    include_sparse_points<span class="op">=</span><span class="dv">0</span>,</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    seed<span class="op">=</span><span class="dv">42</span>,</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    _embeddings<span class="op">=</span><span class="va">None</span>,</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    _anchor_indices<span class="op">=</span><span class="va">None</span>,</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    _anchor_embeddings<span class="op">=</span><span class="va">None</span>,</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    _neighborhoods<span class="op">=</span><span class="va">None</span>,</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    _super_connectors<span class="op">=</span><span class="va">None</span>,</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    _bridge_indices<span class="op">=</span><span class="va">None</span>,</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    _fitted<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Two-tier RAG index using bridge-based anchors for efficient retrieval.</p>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    min_bucket_size<span class="op">=</span><span class="dv">20</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    include_sparse_points<span class="op">=</span><span class="dv">0</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    seed<span class="op">=</span><span class="dv">42</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    _embeddings<span class="op">=</span><span class="va">None</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    _anchor_indices<span class="op">=</span><span class="va">None</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    _anchor_embeddings<span class="op">=</span><span class="va">None</span>,</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    _neighborhoods<span class="op">=</span><span class="va">None</span>,</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    _fitted<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Two-tier RAG index over farthest-point anchors.</p>
 <p>Instead of indexing all embeddings, BridgeIndex selects a small set of “anchor” points that provide good coverage of the embedding space. Queries first find nearby anchors, then expand to their neighborhoods.</p>
-<p>The key innovation is using bridge points (which connect multiple LSH buckets) as anchors rather than cluster centroids. Bridges naturally occur at semantic boundaries and provide better coverage.</p>
+<p>Anchors are chosen by greedy farthest-point sampling over every point. The name is historical: anchors used to be restricted to LSH bridge points and seeded with super connectors, and both cost recall (see the module docstring).</p>
 <section id="attributes" class="level2 doc-section doc-section-attributes">
 <h2 class="doc-section doc-section-attributes anchored" data-anchor-id="attributes">Attributes</h2>
 <table class="caption-top table">
@@ -1081,9 +1076,14 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <tr class="even">
 <td>global_num_bits</td>
 <td><a href="`int`">int</a> | None</td>
-<td>LSH bits for global bucketing (default None = derive from corpus size; a fixed value closes the dense-bucket gate on small corpora)</td>
+<td>LSH bits for the bucketing that <code>include_sparse_points</code> uses (default None = derive from corpus size); unused otherwise</td>
 </tr>
 <tr class="odd">
+<td>include_sparse_points</td>
+<td><a href="`int`">int</a></td>
+<td>Extra random anchors drawn from the smallest LSH buckets</td>
+</tr>
+<tr class="even">
 <td>seed</td>
 <td><a href="`int`">int</a></td>
 <td>Random seed for reproducibility</td>
@@ -1128,18 +1128,14 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <td>Return the anchor point indices.</td>
 </tr>
 <tr class="even">
-<td><a href="#dyf.BridgeIndex.get_super_connectors">get_super_connectors</a></td>
-<td>Return the super connector analysis.</td>
-</tr>
-<tr class="odd">
 <td><a href="#dyf.BridgeIndex.query">query</a></td>
 <td>Retrieve top-k candidates for a query embedding.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="#dyf.BridgeIndex.query_batch">query_batch</a></td>
 <td>Batch query for multiple embeddings.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="#dyf.BridgeIndex.summary">summary</a></td>
 <td>Return a summary of the index.</td>
 </tr>
@@ -1258,14 +1254,9 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>BridgeIndex.get_anchors()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Return the anchor point indices.</p>
 </section>
-<section id="dyf.BridgeIndex.get_super_connectors" class="level3">
-<h3 class="anchored" data-anchor-id="dyf.BridgeIndex.get_super_connectors">get_super_connectors</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>BridgeIndex.get_super_connectors()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Return the super connector analysis.</p>
-</section>
 <section id="dyf.BridgeIndex.query" class="level3">
 <h3 class="anchored" data-anchor-id="dyf.BridgeIndex.query">query</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>BridgeIndex.query(query, k<span class="op">=</span><span class="dv">10</span>, n_query_anchors<span class="op">=</span><span class="va">None</span>, return_scores<span class="op">=</span><span class="va">True</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>BridgeIndex.query(query, k<span class="op">=</span><span class="dv">10</span>, n_query_anchors<span class="op">=</span><span class="va">None</span>, return_scores<span class="op">=</span><span class="va">True</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Retrieve top-k candidates for a query embedding.</p>
 <p>Returns the same :class:<code>SearchResult</code> as <code>LazyIndex.search</code> and <code>DenseSearchIndex.search</code>, so every retriever in the package answers with one shape. It unpacks as a 2-tuple, so <code>indices, scores = index.query(...)</code> keeps working.</p>
 <section id="parameters-2" class="level4 doc-section doc-section-parameters">
@@ -1334,7 +1325,7 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 </section>
 <section id="dyf.BridgeIndex.query_batch" class="level3">
 <h3 class="anchored" data-anchor-id="dyf.BridgeIndex.query_batch">query_batch</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>BridgeIndex.query_batch(queries, k<span class="op">=</span><span class="dv">10</span>, n_query_anchors<span class="op">=</span><span class="va">None</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>BridgeIndex.query_batch(queries, k<span class="op">=</span><span class="dv">10</span>, n_query_anchors<span class="op">=</span><span class="va">None</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Batch query for multiple embeddings.</p>
 <section id="parameters-3" class="level4 doc-section doc-section-parameters">
 <h4 class="doc-section doc-section-parameters anchored" data-anchor-id="parameters-3">Parameters</h4>
@@ -1391,7 +1382,7 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 </section>
 <section id="dyf.BridgeIndex.summary" class="level3">
 <h3 class="anchored" data-anchor-id="dyf.BridgeIndex.summary">summary</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>BridgeIndex.summary()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>BridgeIndex.summary()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Return a summary of the index.</p>
 
 
