@@ -15,7 +15,6 @@ website:
       section: Tree Methods
     - contents:
       - reference/BridgeIndex.qmd
-      - reference/find_super_connectors.qmd
       - reference/select_orthogonal_anchors.qmd
       - reference/diversify_by_facet.qmd
       - reference/get_kmeans_init.qmd
@@ -27,7 +26,6 @@ website:
       - reference/build_rog_ontology.qmd
       section: Retrieval (RAG)
     - contents:
-      - reference/SuperConnectorResult.qmd
       - reference/OrthogonalAnchorResult.qmd
       - reference/FacetDiverseResult.qmd
       - reference/DAGChain.qmd

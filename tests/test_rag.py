@@ -5,12 +5,11 @@ import pytest
 
 from dyf import (
     BridgeIndex,
+    DensityClassifier,
     FacetDiverseResult,
     OrthogonalAnchorResult,
-    SuperConnectorResult,
     check_rust_available,
     diversify_by_facet,
-    find_super_connectors,
     get_kmeans_init,
     select_orthogonal_anchors,
 )
@@ -59,68 +58,45 @@ def clustered_embeddings():
     return np.vstack(clusters)
 
 
+def _bridges(X, percentile=None, seed=42, min_bucket_size=10):
+    """Bridge indices at the derived resolution; ``percentile=None`` = absolute 0.5 floor."""
+    from dyf.rag import _derive_num_bits, _relative_bridge_threshold
+
+    clf = DensityClassifier(embedding_dim=X.shape[1], num_bits=_derive_num_bits(len(X), min_bucket_size), seed=seed)
+    clf.fit(X)
+    thr = 0.5 if percentile is None else _relative_bridge_threshold(clf, percentile)
+    return np.asarray(clf.analyze_bridges(X, bridge_threshold=thr).bridge_indices)
+
+
 @pytest.mark.skipif(not check_rust_available(), reason="Rust extension not available")
-class TestSuperConnectors:
-    def test_find_super_connectors_basic(self, sample_embeddings):
-        """Test basic super connector finding."""
-        result = find_super_connectors(sample_embeddings)
-
-        assert isinstance(result, SuperConnectorResult)
-        assert isinstance(result.indices, np.ndarray)
-        assert isinstance(result.global_centrality, np.ndarray)
-        assert isinstance(result.local_centrality, np.ndarray)
-        assert isinstance(result.quadrant, np.ndarray)
-
-        # Lengths should match embeddings
-        assert len(result.global_centrality) == len(sample_embeddings)
-        assert len(result.local_centrality) == len(sample_embeddings)
-        assert len(result.quadrant) == len(sample_embeddings)
-
-        # BEHAVIOUR, not just shape. Every assertion above holds of an empty, all-zero
-        # result, which is exactly what this function returned on text embeddings while
-        # this test passed (KNOWN_ISSUES #5). Detected by
-        # `benchmarks/audit_test_assertions.py`, which flags tests whose assertions are all
-        # type/length checks.
-        assert result.global_centrality.sum() > 0, "found no bridges at all"
-        assert (result.quadrant != "Regular").any(), "every point classified as Regular"
+class TestRelativeBridgeThreshold:
+    """Bridge detection (still used by `get_kmeans_init` and `use_bridges=True`) must use a
+    threshold relative to the corpus. These regressions used to run through
+    `find_super_connectors`, removed 2026-12-14; they now test the primitive directly."""
 
     def test_finds_bridges_on_anisotropic_embeddings(self):
-        """Regression: this returned ZERO on text-like embeddings.
+        """Regression: an absolute 0.5 cosine found ZERO bridges on text-like embeddings.
 
-        `analyze_bridges` defines a bridge as centroid_similarity < bridge_threshold, whose
-        default 0.5 is an ABSOLUTE cosine. Real unit-norm text embeddings live in a narrow
-        cone — measured on 4k SEC sections, the MINIMUM centroid similarity was 0.730, so
-        0.0% fell below 0.5 and `indices` came back empty with all-zero centrality. The older
-        tests in this class only assert types and lengths, so they passed throughout.
-
-        Uses deliberately anisotropic data (all vectors in a narrow cone) to reproduce the
-        condition rather than the isotropic gaussians the other fixtures use.
+        Measured on 4k SEC sections the MINIMUM centroid similarity was 0.730, so 0.0% fell
+        below 0.5 (KNOWN_ISSUES #5). Deliberately anisotropic data (a narrow cone)
+        reproduces that condition.
         """
         rng = np.random.default_rng(7)
         dim, n = 64, 1200
         axis = np.zeros(dim, dtype=np.float32)
         axis[0] = 1.0
-        # tight cone: perpendicular component small relative to the shared axis, so pairwise
-        # cosine stays high the way it does for real text embeddings
         centers = axis + 0.04 * rng.standard_normal((6, dim)).astype(np.float32)
         lab = rng.integers(0, len(centers), n)
         X = centers[lab] + 0.02 * rng.standard_normal((n, dim)).astype(np.float32)
         X /= np.linalg.norm(X, axis=1, keepdims=True)
 
-        # The regression condition, asserted as BEHAVIOUR rather than as a fixture property:
-        # the old absolute threshold must find (almost) nothing here...
-        old = find_super_connectors(X, min_bucket_size=10, bridge_percentile=0)
-        # ...while the relative default does find bridges.
-        new = find_super_connectors(X, min_bucket_size=10)
-        assert new.global_centrality.sum() > old.global_centrality.sum(), (
-            "a relative bridge threshold must admit more bridges than an absolute floor"
-        )
-        assert new.global_centrality.sum() > 0, "no global bridges found on anisotropic data"
-        assert new.local_centrality.sum() > 0, "no facet-level bridges found on anisotropic data"
-        assert len(new.indices) > 0, "no super connectors found on anisotropic data"
+        old = _bridges(X, percentile=None)
+        new = _bridges(X, percentile=10)
+        assert len(old) == 0, "the fixture no longer reproduces the absolute-floor failure"
+        assert len(new) > 0, "relative threshold found no bridges on anisotropic data"
 
-    def test_bridge_percentile_is_relative_and_monotone(self):
-        """A larger bridge_percentile admits more bridges, on any corpus."""
+    def test_bridge_percentile_is_monotone(self):
+        """A larger percentile admits more bridges."""
         rng = np.random.default_rng(11)
         dim, n = 48, 900
         axis = np.zeros(dim, dtype=np.float32)
@@ -128,30 +104,8 @@ class TestSuperConnectors:
         X = axis + 0.3 * rng.standard_normal((n, dim)).astype(np.float32)
         X /= np.linalg.norm(X, axis=1, keepdims=True)
 
-        low = find_super_connectors(X, min_bucket_size=10, bridge_percentile=5)
-        high = find_super_connectors(X, min_bucket_size=10, bridge_percentile=40)
-        assert (high.global_centrality > 0).sum() >= (low.global_centrality > 0).sum()
-
-    def test_find_super_connectors_quadrants(self, clustered_embeddings):
-        """Test that quadrant labels are valid."""
-        result = find_super_connectors(clustered_embeddings)
-
-        valid_quadrants = {"Regular", "Minor Bridge", "Cross-Domain", "Domain Specialist", "Super Connector"}
-        for q in result.quadrant:
-            assert q in valid_quadrants
-
-    def test_super_connector_len(self, sample_embeddings):
-        """Test __len__ returns index count."""
-        result = find_super_connectors(sample_embeddings)
-        assert len(result) == len(result.indices)
-
-    def test_super_connector_summary(self, sample_embeddings):
-        """Test summary string generation."""
-        result = find_super_connectors(sample_embeddings)
-        summary = result.summary()
-
-        assert isinstance(summary, str)
-        assert "Super Connector" in summary
+        low, high = _bridges(X, percentile=5), _bridges(X, percentile=40)
+        assert len(high) > len(low) > 0
 
 
 @pytest.mark.skipif(not check_rust_available(), reason="Rust extension not available")
@@ -177,15 +131,26 @@ class TestOrthogonalAnchors:
         for seed in seed_indices:
             assert seed in result.indices
 
-    def test_select_orthogonal_anchors_all_points(self, sample_embeddings):
-        """Test selection from all points (not just bridges)."""
-        result = select_orthogonal_anchors(sample_embeddings, k=50, use_bridges=False)
+    def test_defaults_are_unseeded_over_all_points(self, sample_embeddings):
+        """Defaults changed 2026-12-14: no automatic seeds, every point a candidate.
+        Super-connector seeds and bridge candidates both lost recall where measured."""
+        result = select_orthogonal_anchors(sample_embeddings, k=50)
 
         assert result.candidate_source == "all"
+        assert len(result.seed_indices) == 0
         assert len(result.indices) == 50
+        assert result.indices[0] == 0, "unseeded selection starts from the first candidate"
+
+    def test_use_bridges_restricts_candidates(self, sample_embeddings):
+        """Opt-in bridge candidates: every anchor is a bridge point."""
+        result = select_orthogonal_anchors(sample_embeddings, k=20, use_bridges=True)
+        assert result.candidate_source == "bridges"
+        bridges = set(_bridges(sample_embeddings, percentile=10, min_bucket_size=20).tolist())
+        assert len(result.indices) == 20
+        assert set(result.indices.tolist()) <= bridges
 
     def test_k_is_exact_when_seeds_exceed_it(self, sample_embeddings):
-        """60 super connectors used to turn k=12 into 60 anchors: seeds were never cut down.
+        """60 seeds used to turn k=12 into 60 anchors: seeds were never cut down.
         Now the k most spread seeds are kept (farthest-point), and k is the total."""
         seeds = np.arange(0, 60)
         result = select_orthogonal_anchors(sample_embeddings, k=12, seed_indices=seeds)
@@ -196,24 +161,20 @@ class TestOrthogonalAnchors:
         assert result.indices.tolist() != seeds[:12].tolist()
 
     def test_k_is_exact_for_every_k(self, sample_embeddings):
-        """Default seeds (super connectors at a resolution derived from n) and default
-        candidates: the count must equal k whether k is below or above the seed count."""
-        for k in (3, 12, 40):
-            result = select_orthogonal_anchors(sample_embeddings, k=k)
-            assert len(result.indices) == k, (k, len(result.indices), len(result.seed_indices))
-            assert len(set(result.indices.tolist())) == k
+        """The count must equal k, with default candidates and with bridge candidates."""
+        for use_bridges in (False, True):
+            for k in (3, 12, 40):
+                result = select_orthogonal_anchors(sample_embeddings, k=k, use_bridges=use_bridges)
+                assert len(result.indices) == k, (use_bridges, k, len(result.indices))
+                assert len(set(result.indices.tolist())) == k
 
-    def test_default_resolution_derives_from_n(self, sample_embeddings):
-        """The fixed 12-bit default found zero super connectors below ~8k points (issue 6),
-        which hid the k-floor defect above. The derived resolution at n=500 is 3 bits; the
-        same call with 12 bits forced must behave as the old default did."""
+    def test_default_resolution_derives_from_n(self):
+        """The bridge resolution scales with n; the fixed 12 bits it replaced did not."""
         from dyf.rag import _derive_num_bits
 
-        assert _derive_num_bits(len(sample_embeddings), 20) == 3
-        derived = select_orthogonal_anchors(sample_embeddings, k=5)
-        forced12 = select_orthogonal_anchors(sample_embeddings, k=5, global_num_bits=12)
-        assert len(forced12.seed_indices) == 0, "12 bits at n=500 should find no super connectors"
-        assert len(derived.indices) == 5 and len(forced12.indices) == 5
+        assert _derive_num_bits(500, 20) == 3
+        assert _derive_num_bits(8_000, 20) == 7
+        assert _derive_num_bits(10_000_000, 20) == 12, "capped at the old default"
 
 
 @pytest.mark.skipif(not check_rust_available(), reason="Rust extension not available")
@@ -265,47 +226,29 @@ class TestBridgeIndex:
         assert len(anchors) > 0, "index fitted but exposes no anchors"
         assert len(set(anchors.tolist())) == len(anchors), "duplicate anchors"
 
-    def test_bridge_index_get_super_connectors(self, sample_embeddings):
-        """Test super connector retrieval."""
+    def test_anchors_are_farthest_point_over_all_points(self, sample_embeddings):
+        """Since 2026-12-14 the anchors are plain farthest-point sampling over every point:
+        super-connector seeds and bridge-only candidates both lost recall@10 on banking77,
+        ag_news and sec10quant (benchmarks/super_connector_seed_value_2026_12_14.py)."""
         index = BridgeIndex(n_anchors=50)
         index.fit(sample_embeddings, verbose=False)
 
-        sc = index.get_super_connectors()
-        assert isinstance(sc, SuperConnectorResult)
-        # Behavioural: something must actually be detected. With the old fixed
-        # global_num_bits=12 default, 4096 buckets over 500 points meant no bucket ever
-        # cleared min_bucket_size=20, so local centrality was all zero, no point could be
-        # high_global AND high_local, and `indices` was always empty while this test passed.
-        assert len(sc.indices) > 0, "no super connectors found — dense-bucket gate closed?"
-        assert np.asarray(sc.local_centrality).sum() > 0, "local centrality all zero"
-        assert np.asarray(sc.global_centrality).sum() > 0, "global centrality all zero"
-        assert (np.asarray(sc.quadrant) == "Super Connector").sum() == len(sc.indices)
+        expected = select_orthogonal_anchors(sample_embeddings, k=50).indices
+        assert index.get_anchors().tolist() == expected.tolist()
 
     def test_bridge_index_derives_num_bits_from_corpus_size(self, sample_embeddings):
-        """Bucket resolution must scale with n, or the dense-bucket gate never opens.
+        """Bucket resolution (used by include_sparse_points) must scale with n.
 
-        Regression test: a fixed bit count fixes the bucket count at 2**bits regardless of
-        corpus size, so below ~8k points no bucket reaches min_bucket_size and the feature
-        is silently inert. Same failure shape as an absolute cosine threshold, with corpus
-        size rather than anisotropy as the axis that does not transfer.
+        A fixed bit count fixes the bucket count at 2**bits regardless of corpus size, so
+        below ~8k points the old 12-bit default left every bucket nearly empty.
         """
         index = BridgeIndex(n_anchors=50)
         assert index.global_num_bits is None, "default must defer to the corpus"
         index.fit(sample_embeddings, verbose=False)
 
-        # Resolved and recorded, and small enough that buckets can fill
         assert index.global_num_bits is not None
         assert 2 <= index.global_num_bits <= 12
-        assert 2**index.global_num_bits < len(sample_embeddings), (
-            "more buckets than points — no bucket can reach min_bucket_size"
-        )
-        assert index.facet_num_bits is not None
-        assert index.facet_num_bits < index.global_num_bits
-
-        # And the old default really is the broken one, on this very fixture
-        broken = find_super_connectors(sample_embeddings, global_num_bits=12, facet_num_bits=10)
-        assert len(broken.indices) == 0
-        assert np.asarray(broken.local_centrality).sum() == 0
+        assert 2**index.global_num_bits < len(sample_embeddings), "more buckets than points"
 
     def test_bridge_index_summary(self, sample_embeddings):
         """Test summary generation."""

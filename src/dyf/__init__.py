@@ -327,9 +327,7 @@ from .rag import (
     BridgeIndex,
     FacetDiverseResult,
     OrthogonalAnchorResult,
-    SuperConnectorResult,
     diversify_by_facet,
-    find_super_connectors,
     get_kmeans_init,
     select_orthogonal_anchors,
 )
@@ -376,10 +374,8 @@ __all__ = [
     "list_configs",
     # RAG index
     "BridgeIndex",
-    "SuperConnectorResult",
     "OrthogonalAnchorResult",
     "FacetDiverseResult",
-    "find_super_connectors",
     "select_orthogonal_anchors",
     "diversify_by_facet",
     "get_kmeans_init",

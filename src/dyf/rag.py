@@ -1,14 +1,15 @@
 """
-Bridge-based RAG Index for efficient semantic retrieval.
+Anchor-based RAG index for two-tier approximate nearest neighbour search.
 
-Uses density-based bridge points as anchors for two-tier approximate nearest
-neighbor search. Bridge points naturally capture the boundaries between
-semantic regions, providing better coverage than centroid-based methods.
+`BridgeIndex` picks maximally spread anchors by farthest-point sampling over all
+points, precomputes each anchor's neighbourhood, and answers a query from the
+neighbourhoods of its nearest anchors.
 
-Key insight: Bridge points connect multiple LSH buckets and thus provide
-natural "crossroads" in embedding space. Using maximally-spread (orthogonal)
-bridge points as anchors achieves ~87% recall with ~22% of anchors compared
-to using all bridges.
+The name is historical. Until 2026-12-14 anchors were drawn only from LSH "bridge"
+points and seeded with "super connectors"; both lost recall to plain farthest-point
+sampling over every point (recall@10 at 200 anchors, 10k points:
+banking77 0.875 → 0.891, ag_news 0.815 → 0.861, sec10quant 0.788 → 0.877;
+`benchmarks/super_connector_seed_value_2026_12_14.py`), so both were removed.
 
 Example:
     >>> from dyf import BridgeIndex
@@ -38,12 +39,10 @@ IVF Initialization:
 """
 
 import logging
-from collections import defaultdict
 from dataclasses import dataclass, field
 
 import numpy as np
 
-from ._arrays import ensure_f32
 from .search_result import SearchResult
 
 logger = logging.getLogger(__name__)
@@ -59,60 +58,18 @@ except ImportError:
 
 
 @dataclass
-class SuperConnectorResult:
-    """
-    Result of finding super connectors in an embedding space.
-
-    Super connectors are points with high centrality in both global and local
-    bridge networks - they connect major semantic regions AND facets within
-    dense clusters. They represent ~0.1% of typical corpora but provide
-    disproportionate coverage as RAG anchors.
-
-    Attributes:
-        indices: Array of super connector point indices
-        global_centrality: Global bridge centrality for all points (0 = non-bridge)
-        local_centrality: Local (facet) bridge centrality for all points
-        quadrant: Category label for each point ('Regular', 'Minor Bridge',
-                  'Cross-Domain', 'Domain Specialist', 'Super Connector')
-        global_threshold: Threshold used for "high" global centrality
-        local_threshold: Threshold used for "high" local centrality
-    """
-
-    indices: np.ndarray
-    global_centrality: np.ndarray
-    local_centrality: np.ndarray
-    quadrant: np.ndarray
-    global_threshold: float
-    local_threshold: float
-
-    def __len__(self) -> int:
-        return len(self.indices)
-
-    def summary(self) -> str:
-        """Return a summary string of the super connector distribution."""
-        n_super = len(self.indices)
-        n_cross = (self.quadrant == "Cross-Domain").sum()
-        n_specialist = (self.quadrant == "Domain Specialist").sum()
-        n_minor = (self.quadrant == "Minor Bridge").sum()
-        return (
-            f"Super Connectors: {n_super} | Cross-Domain: {n_cross} | "
-            f"Domain Specialists: {n_specialist} | Minor Bridges: {n_minor}"
-        )
-
-
-@dataclass
 class OrthogonalAnchorResult:
     """
     Result of orthogonal anchor selection.
 
     Orthogonal anchors are maximally spread points selected using greedy
-    farthest-point sampling. Starting from seed points (typically super
-    connectors), each subsequent anchor is chosen to maximize minimum
-    distance from all previously selected anchors.
+    farthest-point sampling. Starting from any seed points given, each
+    subsequent anchor is chosen to maximize minimum distance from all
+    previously selected anchors.
 
     Attributes:
         indices: Array of selected anchor indices
-        seed_indices: Initial seed indices (e.g., super connectors)
+        seed_indices: Initial seed indices (empty when none were given)
         candidate_source: Source of candidates ('bridges', 'all', or 'custom')
     """
 
@@ -131,6 +88,9 @@ DEFAULT_BRIDGE_PERCENTILE = 10.0
 
 def _derive_num_bits(n_points: int, min_bucket_size: int, cap: int = 12) -> int:
     """Bucket resolution scaled to corpus size, so dense buckets can actually exist.
+
+    Now used for bridge detection and sparse-bucket anchors; the history below is from
+    ``find_super_connectors`` (removed 2026-12-14), where the defect was found.
 
     Faceting only runs inside buckets that clear ``min_bucket_size``. A *fixed* bit count
     fixes the bucket count at ``2**bits`` regardless of ``n``, so below some corpus size no
@@ -217,22 +177,23 @@ def _precompute_neighborhoods(
 @dataclass
 class BridgeIndex:
     """
-    Two-tier RAG index using bridge-based anchors for efficient retrieval.
+    Two-tier RAG index over farthest-point anchors.
 
     Instead of indexing all embeddings, BridgeIndex selects a small set of
     "anchor" points that provide good coverage of the embedding space.
     Queries first find nearby anchors, then expand to their neighborhoods.
 
-    The key innovation is using bridge points (which connect multiple LSH
-    buckets) as anchors rather than cluster centroids. Bridges naturally
-    occur at semantic boundaries and provide better coverage.
+    Anchors are chosen by greedy farthest-point sampling over every point. The
+    name is historical: anchors used to be restricted to LSH bridge points and
+    seeded with super connectors, and both cost recall (see the module docstring).
 
     Attributes:
         n_anchors: Number of anchor points to use
         n_query_anchors: Number of anchors to retrieve per query
         expansion_k: Size of neighborhood to expand from each anchor
-        global_num_bits: LSH bits for global bucketing (default None = derive from
-            corpus size; a fixed value closes the dense-bucket gate on small corpora)
+        global_num_bits: LSH bits for the bucketing that ``include_sparse_points`` uses
+            (default None = derive from corpus size); unused otherwise
+        include_sparse_points: Extra random anchors drawn from the smallest LSH buckets
         seed: Random seed for reproducibility
 
     Example:
@@ -251,8 +212,6 @@ class BridgeIndex:
     n_query_anchors: int = 10
     expansion_k: int = 200
     global_num_bits: int | None = None
-    facet_num_bits: int | None = None
-    dense_percentile: float = 75
     min_bucket_size: int = 20
     include_sparse_points: int = 0  # Number of sparse region points to add
     seed: int = 42
@@ -262,8 +221,6 @@ class BridgeIndex:
     _anchor_indices: np.ndarray | None = field(default=None, repr=False)
     _anchor_embeddings: np.ndarray | None = field(default=None, repr=False)
     _neighborhoods: dict[int, np.ndarray] | None = field(default=None, repr=False)
-    _super_connectors: SuperConnectorResult | None = field(default=None, repr=False)
-    _bridge_indices: np.ndarray | None = field(default=None, repr=False)
     _fitted: bool = field(default=False, repr=False)
 
     def fit(self, embeddings: np.ndarray, verbose: bool = True) -> "BridgeIndex":
@@ -290,70 +247,30 @@ class BridgeIndex:
         # it, so `global_num_bits` reads back as the value that was used rather than None.
         if self.global_num_bits is None:
             self.global_num_bits = _derive_num_bits(n_points, self.min_bucket_size)
-        if self.facet_num_bits is None:
-            self.facet_num_bits = max(2, self.global_num_bits - 2)
 
         if verbose:
-            logger.info(
-                f"Building BridgeIndex: {n_points:,} points, dim={dim}, "
-                f"num_bits={self.global_num_bits}/{self.facet_num_bits}"
-            )
+            logger.info(f"Building BridgeIndex: {n_points:,} points, dim={dim}")
 
-        # Step 1: Find super connectors
-        if verbose:
-            logger.info("  Finding super connectors...")
-        self._super_connectors = find_super_connectors(
-            embeddings,
-            global_num_bits=self.global_num_bits,
-            facet_num_bits=self.facet_num_bits,
-            dense_percentile=self.dense_percentile,
-            min_bucket_size=self.min_bucket_size,
-            seed=self.seed,
-        )
-
-        if verbose:
-            logger.info(f"    {self._super_connectors.summary()}")
-
-        # Step 2: Get all bridge indices
-        clf = DensityClassifier(embedding_dim=dim, num_bits=self.global_num_bits, seed=self.seed)
-        clf.fit(embeddings)
-        bridge_analysis = clf.analyze_bridges(embeddings, bridge_threshold=_relative_bridge_threshold(clf))
-        self._bridge_indices = np.array(bridge_analysis.bridge_indices)
-
-        if verbose:
-            logger.info(f"    Total bridges: {len(self._bridge_indices):,}")
-
-        # Step 3: Select orthogonal anchors
+        # Step 1: farthest-point anchors over every point. No seeds, no bridge candidates:
+        # both lost recall on all three corpora measured (module docstring).
         if verbose:
             logger.info(f"  Selecting {self.n_anchors} orthogonal anchors...")
-
-        # If we have bridges, use them as candidates; otherwise fall back to all points
-        if len(self._bridge_indices) > 0:
-            candidate_indices = self._bridge_indices
-        else:
-            if verbose:
-                logger.warning("    No bridges found, using all points as candidates")
-            candidate_indices = None  # Will default to all points
-
-        # If we have super connectors, use them as seeds; otherwise use None
-        seed_indices = self._super_connectors.indices if len(self._super_connectors.indices) > 0 else None
 
         anchor_result = select_orthogonal_anchors(
             embeddings,
             k=self.n_anchors - self.include_sparse_points,
-            seed_indices=seed_indices,
-            candidate_indices=candidate_indices,
-            use_bridges=False,  # We already handled bridge detection above
             seed=self.seed,
         )
 
         anchor_indices = list(anchor_result.indices)
 
-        # Step 4: Add sparse region points if requested
+        # Step 2: Add sparse region points if requested
         if self.include_sparse_points > 0:
             if verbose:
                 logger.info(f"  Adding {self.include_sparse_points} sparse region points...")
 
+            clf = DensityClassifier(embedding_dim=dim, num_bits=self.global_num_bits, seed=self.seed)
+            clf.fit(embeddings)
             bucket_sizes = clf.get_bucket_sizes()
             sparse_mask = bucket_sizes < np.percentile(bucket_sizes, 25)
             sparse_indices = np.where(sparse_mask)[0]
@@ -375,7 +292,7 @@ class BridgeIndex:
         if verbose:
             logger.info(f"    Final anchors: {len(self._anchor_indices):,}")
 
-        # Step 5: Precompute neighborhoods for each anchor
+        # Step 3: Precompute neighborhoods for each anchor
         if verbose:
             logger.info(f"  Precomputing {self.expansion_k}-NN neighborhoods...")
 
@@ -467,12 +384,6 @@ class BridgeIndex:
             raise ValueError("Must call fit() first")
         return self._anchor_indices.copy()
 
-    def get_super_connectors(self) -> SuperConnectorResult:
-        """Return the super connector analysis."""
-        if not self._fitted:
-            raise ValueError("Must call fit() first")
-        return self._super_connectors
-
     def _estimate_storage_mb(self) -> float:
         """Estimate storage size in MB."""
         if not self._fitted:
@@ -493,8 +404,6 @@ class BridgeIndex:
 
         n_points = len(self._embeddings)
         n_anchors = len(self._anchor_indices)
-        n_super = len(self._super_connectors)
-        n_bridges = len(self._bridge_indices)
         storage_mb = self._estimate_storage_mb()
 
         avg_neighborhood = np.mean([len(v) for v in self._neighborhoods.values()])
@@ -502,8 +411,6 @@ class BridgeIndex:
         return (
             f"BridgeIndex: {n_points:,} points\n"
             f"  Anchors: {n_anchors:,} ({n_anchors / n_points * 100:.1f}%)\n"
-            f"  Super connectors: {n_super:,}\n"
-            f"  Total bridges: {n_bridges:,}\n"
             f"  Avg neighborhood: {avg_neighborhood:.0f}\n"
             f"  Storage: {storage_mb:.1f} MB"
         )
@@ -560,185 +467,6 @@ class BridgeIndex:
         return {"recall": avg_recall, "avg_candidates": avg_candidates, "speedup": speedup}
 
 
-def _compute_local_centrality(
-    embeddings: np.ndarray,
-    bucket_to_indices: dict[int, list[int]],
-    dense_bucket_ids: np.ndarray,
-    n_points: int,
-    dim: int,
-    facet_num_bits: int,
-    min_bucket_size: int,
-    seed: int,
-    bridge_percentile: float = 10,
-) -> np.ndarray:
-    """
-    Compute local (facet) bridge centrality within dense buckets.
-
-    For each dense bucket, runs a sub-LSH bridge analysis and counts
-    how many facets each point connects. Points that bridge multiple
-    facets within a dense region get higher local centrality scores.
-
-    Args:
-        embeddings: Normalized embeddings (n_points, dim)
-        bucket_to_indices: Mapping from bucket ID to list of point indices
-        dense_bucket_ids: Array of bucket IDs considered dense
-        n_points: Total number of points
-        dim: Embedding dimensionality
-        facet_num_bits: LSH bits for facet bucketing
-        min_bucket_size: Minimum bucket size for faceting
-        seed: Random seed
-
-    Returns:
-        Array of local centrality scores (n_points,)
-    """
-    local_centrality = np.zeros(n_points, dtype=np.int32)
-
-    for bid in dense_bucket_ids:
-        indices = np.array(bucket_to_indices[bid])
-        if len(indices) < min_bucket_size:
-            continue
-
-        bucket_emb = embeddings[indices]
-        bits = 6 if len(indices) < 100 else (8 if len(indices) < 500 else facet_num_bits)
-
-        try:
-            facet_clf = DensityClassifier(embedding_dim=dim, num_bits=bits, seed=seed)
-            facet_clf.fit(ensure_f32(bucket_emb, "embeddings"))
-            facet_bridge = facet_clf.analyze_bridges(
-                bucket_emb, bridge_threshold=_relative_bridge_threshold(facet_clf, bridge_percentile)
-            )
-
-            for i in range(len(facet_bridge.bridge_indices)):
-                local_idx, _, neighbors = facet_bridge.get_bridge_connections(i)
-                local_centrality[indices[local_idx]] = len(neighbors) + 1
-        except TypeError:
-            raise  # dtype/signature errors are bugs, never graceful-degradation
-        except Exception as e:
-            logger.debug("Facet bridge analysis failed for bucket: %s", e)
-
-    return local_centrality
-
-
-def find_super_connectors(
-    embeddings: np.ndarray,
-    global_num_bits: int | None = None,
-    facet_num_bits: int | None = None,
-    dense_percentile: float = 75,
-    global_threshold_percentile: float = 50,
-    local_threshold_percentile: float = 50,
-    min_bucket_size: int = 20,
-    seed: int = 42,
-    bridge_percentile: float = 10,
-) -> SuperConnectorResult:
-    """
-    Find super connectors: points with high centrality in both global and local
-    bridge networks.
-
-    Super connectors are ideal RAG anchor points because they:
-    - Bridge across major semantic regions (high global centrality)
-    - Connect facets within dense clusters (high local centrality)
-    - Provide 10x better coverage efficiency than random anchors
-
-    Args:
-        embeddings: Normalized embeddings (n_points, dim)
-        global_num_bits: LSH bits for global bucketing. ``None`` (default) derives it from
-            the corpus size via :func:`_derive_num_bits`, which is required for the
-            dense-bucket gate to open at all below ~8k points — the previous fixed default
-            of 12 returned zero super connectors on every smaller corpus.
-        facet_num_bits: LSH bits for facet bucketing within a dense bucket. ``None``
-            (default) uses two bits below the global resolution.
-        dense_percentile: Percentile threshold for dense buckets
-        global_threshold_percentile: Percentile for "high" global centrality
-        local_threshold_percentile: Percentile for "high" local centrality
-        min_bucket_size: Minimum bucket size for faceting
-        seed: Random seed
-        bridge_percentile: Bridges are the lowest-centroid-similarity points; this is the
-            percentile of *this corpus's* similarity distribution used as the cut. Relative
-            by design — `analyze_bridges`'s absolute 0.5 default returns zero bridges on
-            unit-norm text embeddings (0.0% fall below it) and floods on isotropic data
-            (92.3% below), so an absolute constant cannot serve both.
-
-    Returns:
-        SuperConnectorResult with indices and centrality data
-    """
-    n_points, dim = embeddings.shape
-
-    if global_num_bits is None:
-        global_num_bits = _derive_num_bits(n_points, min_bucket_size)
-    if facet_num_bits is None:
-        facet_num_bits = max(2, global_num_bits - 2)
-
-    # Global DYF and bridge analysis
-    global_clf = DensityClassifier(embedding_dim=dim, num_bits=global_num_bits, seed=seed)
-    global_clf.fit(embeddings)
-    global_buckets = global_clf.get_bucket_ids()
-
-    global_bridge = global_clf.analyze_bridges(
-        embeddings, bridge_threshold=_relative_bridge_threshold(global_clf, bridge_percentile)
-    )
-
-    # Compute global centrality (number of buckets connected)
-    global_centrality = np.zeros(n_points, dtype=np.int32)
-    for i in range(len(global_bridge.bridge_indices)):
-        point_idx, _, neighbors = global_bridge.get_bridge_connections(i)
-        global_centrality[point_idx] = len(neighbors) + 1
-
-    # Group by bucket for faceting
-    bucket_to_indices = defaultdict(list)
-    for idx, bid in enumerate(global_buckets):
-        bucket_to_indices[bid].append(idx)
-
-    bucket_counts = np.bincount(global_buckets)
-    dense_threshold = np.percentile(bucket_counts[bucket_counts > 0], dense_percentile)
-    dense_bucket_ids = np.where(bucket_counts > max(dense_threshold, min_bucket_size))[0]
-
-    # Compute local centrality within dense buckets
-    local_centrality = _compute_local_centrality(
-        embeddings,
-        bucket_to_indices,
-        dense_bucket_ids,
-        n_points,
-        dim,
-        facet_num_bits,
-        min_bucket_size,
-        seed,
-        bridge_percentile,
-    )
-
-    # Compute thresholds from non-zero values
-    global_nonzero = global_centrality[global_centrality > 0]
-    local_nonzero = local_centrality[local_centrality > 0]
-
-    global_thresh = np.percentile(global_nonzero, global_threshold_percentile) if len(global_nonzero) > 0 else 1
-    local_thresh = np.percentile(local_nonzero, local_threshold_percentile) if len(local_nonzero) > 0 else 1
-
-    # Classify into quadrants.
-    # `>=`, not `>`: centrality is a small integer count, so its percentile frequently lands
-    # ON the modal value. Measured on 8k SEC points the 50th percentile of nonzero global
-    # centrality equalled the maximum (195), so a strict `>` selected nothing and the
-    # function returned an empty `indices` even once bridges were being found.
-    high_global = global_centrality >= global_thresh
-    high_local = local_centrality >= local_thresh
-    quadrant = np.full(n_points, "Regular", dtype=object)
-    is_bridge = (global_centrality > 0) | (local_centrality > 0)
-
-    quadrant[is_bridge & ~high_global & ~high_local] = "Minor Bridge"
-    quadrant[high_global & ~high_local] = "Cross-Domain"
-    quadrant[~high_global & high_local] = "Domain Specialist"
-    quadrant[high_global & high_local] = "Super Connector"
-
-    super_indices = np.where(quadrant == "Super Connector")[0]
-
-    return SuperConnectorResult(
-        indices=super_indices,
-        global_centrality=global_centrality,
-        local_centrality=local_centrality,
-        quadrant=quadrant,
-        global_threshold=float(global_thresh),
-        local_threshold=float(local_thresh),
-    )
-
-
 def _farthest_point_subset(embeddings: np.ndarray, pool: list[int], k: int) -> list[int]:
     """Greedy farthest-point selection of ``k`` indices from ``pool`` (cosine distance),
     starting from the pool's first element. Used to cut a seed set down to ``k``."""
@@ -762,7 +490,7 @@ def select_orthogonal_anchors(
     k: int,
     seed_indices: np.ndarray | None = None,
     candidate_indices: np.ndarray | None = None,
-    use_bridges: bool = True,
+    use_bridges: bool = False,
     global_num_bits: int | None = None,
     seed: int = 42,
     min_bucket_size: int = 20,
@@ -770,28 +498,30 @@ def select_orthogonal_anchors(
     """
     Select exactly ``k`` maximally spread anchors using greedy farthest-point sampling.
 
-    Achieves ~87% of full-bridge recall with ~22% of anchors by eliminating
-    redundancy in anchor placement.
-
     ``k`` is the total count. Seeds are included first; when there are more seeds than
     ``k``, the same farthest-point rule picks ``k`` of them, so the result is always
-    ``min(k, available points)`` long. Until 2026-10-01 seeds were never reduced, so with
-    60 super connectors ``k=12`` returned 60 anchors — and the resolution used to find
-    those seeds was a fixed 12 bits, which finds none at all below ~8k points
-    (``KNOWN_ISSUES.md`` issue 6), so the defect was invisible on small corpora and the
-    function looked correct in tests.
+    ``min(k, available points)`` long.
+
+    The defaults are no seeds and every point as a candidate. Until 2026-12-14 the
+    defaults were super-connector seeds and bridge-point candidates; measured as
+    ``BridgeIndex`` recall@10 at 200 anchors on 10k points, both lost to plain
+    farthest-point sampling on all three corpora (banking77, ag_news, sec10quant;
+    ``benchmarks/super_connector_seed_value_2026_12_14.py``), and super connectors
+    were removed.
 
     Args:
         embeddings: Normalized embeddings (n_points, dim)
         k: Number of anchors to select (exact)
-        seed_indices: Initial seed points (default: super connectors)
-        candidate_indices: Pool to select from (default: bridges or all points)
-        use_bridges: If True and candidate_indices is None, use bridge points
-        global_num_bits: LSH bits for seed and bridge detection. Default derives the
-            resolution from ``n_points`` (see :func:`_derive_num_bits`) exactly as
-            :func:`find_super_connectors` does.
-        seed: Random seed
-        min_bucket_size: Dense-bucket gate used when deriving ``global_num_bits``.
+        seed_indices: Initial seed points (default: none; selection starts from the
+            first candidate)
+        candidate_indices: Pool to select from (default: all points, or bridge points
+            when ``use_bridges``)
+        use_bridges: If True and candidate_indices is None, restrict candidates to LSH
+            bridge points. Off by default: it lowered recall where measured.
+        global_num_bits: LSH bits for bridge detection when ``use_bridges``. Default
+            derives the resolution from ``n_points`` (see :func:`_derive_num_bits`).
+        seed: Random seed for bridge detection
+        min_bucket_size: Used when deriving ``global_num_bits``.
 
     Returns:
         OrthogonalAnchorResult with selected indices
@@ -800,12 +530,8 @@ def select_orthogonal_anchors(
     if global_num_bits is None:
         global_num_bits = _derive_num_bits(n_points, min_bucket_size)
 
-    # Get seeds (default: super connectors, or start from scratch if none)
     if seed_indices is None:
-        sc_result = find_super_connectors(
-            embeddings, global_num_bits=global_num_bits, min_bucket_size=min_bucket_size, seed=seed
-        )
-        seed_indices = sc_result.indices
+        seed_indices = np.array([], dtype=np.int64)
 
     # Get candidates
     if candidate_indices is None:

@@ -91,7 +91,6 @@ quartodoc:
       desc: Bridge-aware retrieval, anchor selection, and ontology construction.
       contents:
         - BridgeIndex
-        - find_super_connectors
         - select_orthogonal_anchors
         - diversify_by_facet
         - get_kmeans_init
@@ -105,7 +104,6 @@ quartodoc:
     - title: Result Types
       desc: Dataclasses returned by RAG and analysis functions.
       contents:
-        - SuperConnectorResult
         - OrthogonalAnchorResult
         - FacetDiverseResult
         - DAGChain

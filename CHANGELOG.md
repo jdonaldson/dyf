@@ -13,6 +13,20 @@ at a `.dyf` that no longer existed and failed on every session. Eight one-off ex
 that still import moved to `benchmarks/demo_archive_2026/` (README there). `demo/` keeps the
 documented demos, the data builders and `puppet/`.
 
+**`find_super_connectors`, `SuperConnectorResult` and `BridgeIndex.get_super_connectors`.**
+`BridgeIndex` was their only consumer, using them to seed anchor selection, and the seeding
+did not help. Measured as `BridgeIndex` recall@10 (200 anchors, 10k-point samples, three
+seeds; `benchmarks/super_connector_seed_value_2026_12_14.py`), super-connector seeds against
+no seeds were +0.007 on banking77, −0.065 on sec10quant, and none were found on ag_news; random
+seeds of the same count did as well on banking77. On a fixture with 50 planted bridges
+between five clusters they recovered none, on any of eight seeds, with either dyf-rs 0.12.0
+or 0.13.0. At the derived resolution the LSH buckets merge clusters, so the bridge test (low
+similarity to one's own bucket centroid) picks members of merged buckets; local centrality
+used an absolute 0.3 cosine and effectively counted facets. The "10x better coverage than
+random anchors" in the docstring was never measured: shipped `BridgeIndex` was below
+200 random anchors on ag_news (0.815 vs 0.823) and sec10quant (0.788 vs 0.830). `BridgeIndex`
+also loses its unused `facet_num_bits` and `dense_percentile` fields.
+
 ### Added
 
 **`DensityClassifier.fit_centered_pca` (dyf-rs ≥ 0.13.0).**
@@ -34,6 +48,14 @@ the same mean split, reproduced at only 0.72 / 0.36 / 0.23. Costs: 0.37 s vs
 `bridge_persistence` several times slower (#15).
 
 ### Changed
+
+**`BridgeIndex` anchors are farthest-point sampling over all points.** Bridge-only candidates
+and super-connector seeds are gone (see Removed). Recall@10 at 200 anchors on 10k points,
+three seeds: banking77 0.875 → 0.891, ag_news 0.815 → 0.861, sec10quant 0.788 → 0.877; the
+fit also skips two `DensityClassifier` fits. Anchor sets change. `select_orthogonal_anchors`
+now defaults to no seeds (previously it computed super connectors) and `use_bridges=False`;
+bridge candidates remain opt-in. `get_kmeans_init` still draws its candidates from bridge
+points and was not re-measured.
 
 **Every `DensityClassifier` PCA now converges (dyf-rs ≥ 0.13.0).** The 20-step power
 iteration stopped on a step count, not on convergence: on the nine bench sets its worst

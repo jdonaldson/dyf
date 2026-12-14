@@ -414,13 +414,22 @@ def main() -> int:
     print("KNOWN_ISSUES #5 class (a shipped function that silently returns nothing).")
 
     # CANARY. A smoke test reporting "0 problems" proves nothing unless it can detect a
-    # problem, so reproduce the known one: find_super_connectors at bridge_percentile=0 is the
-    # pre-fix absolute-floor behaviour that returned an empty result on text embeddings. If
-    # the classifier does not flag that, the whole report above is untrustworthy.
-    from dyf import find_super_connectors
+    # problem, so reproduce the known one: bridge detection at the absolute 0.5 cosine floor
+    # is the pre-fix behaviour that returned an empty result on text embeddings. If the
+    # classifier does not flag that, the whole report above is untrustworthy. (Until
+    # 2026-12-14 this ran through `find_super_connectors`, since removed; the defect lived
+    # in the bridge threshold underneath it, which is what this reproduces.)
+    from types import SimpleNamespace
 
-    pre_fix = find_super_connectors(X, min_bucket_size=10, bridge_percentile=0)
-    post_fix = find_super_connectors(X, min_bucket_size=10)
+    from dyf import DensityClassifier
+    from dyf.rag import _derive_num_bits, _relative_bridge_threshold
+
+    clf = DensityClassifier(embedding_dim=X.shape[1], num_bits=_derive_num_bits(len(X), 10), seed=42)
+    clf.fit(X)
+    pre_fix = SimpleNamespace(indices=np.asarray(clf.analyze_bridges(X, bridge_threshold=0.5).bridge_indices))
+    post_fix = SimpleNamespace(
+        indices=np.asarray(clf.analyze_bridges(X, bridge_threshold=_relative_bridge_threshold(clf)).bridge_indices)
+    )
     v_pre, v_post = classify(pre_fix), classify(post_fix)
     print(f"\ncanary (KNOWN_ISSUES #5): pre-fix behaviour -> {v_pre}, current -> {v_post}")
     if v_pre == "OK":

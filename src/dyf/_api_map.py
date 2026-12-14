@@ -92,14 +92,12 @@ API_GROUPS: dict[str, APIGroup] = {
         names=("DenseSearchIndex", "flatten_tree"),
     ),
     "retrieval": APIGroup(
-        summary="Bridge-anchored approximate retrieval and result re-ranking.",
+        summary="Farthest-point-anchored approximate retrieval and result re-ranking.",
         start_here="BridgeIndex",
         names=(
             "BridgeIndex",
-            "SuperConnectorResult",
             "OrthogonalAnchorResult",
             "FacetDiverseResult",
-            "find_super_connectors",
             "select_orthogonal_anchors",
             "diversify_by_facet",
             "get_kmeans_init",

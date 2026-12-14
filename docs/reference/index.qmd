@@ -29,7 +29,6 @@ Bridge-aware retrieval, anchor selection, and ontology construction.
 | | |
 | --- | --- |
 | [BridgeIndex](BridgeIndex.qmd#dyf.BridgeIndex) | Two-tier RAG index using bridge-based anchors for efficient retrieval. |
-| [find_super_connectors](find_super_connectors.qmd#dyf.find_super_connectors) | Find super connectors: points with high centrality in both global and local |
 | [select_orthogonal_anchors](select_orthogonal_anchors.qmd#dyf.select_orthogonal_anchors) | Select k maximally spread anchors using greedy farthest-point sampling. |
 | [diversify_by_facet](diversify_by_facet.qmd#dyf.diversify_by_facet) | Select k items from k different semantic facets (buckets). |
 | [get_kmeans_init](get_kmeans_init.qmd#dyf.get_kmeans_init) | Get bridge-seeded initial centroids for k-means/IVF index construction. |
@@ -46,7 +45,6 @@ Dataclasses returned by RAG and analysis functions.
 
 | | |
 | --- | --- |
-| [SuperConnectorResult](SuperConnectorResult.qmd#dyf.SuperConnectorResult) | Result of finding super connectors in an embedding space. |
 | [OrthogonalAnchorResult](OrthogonalAnchorResult.qmd#dyf.OrthogonalAnchorResult) | Result of orthogonal anchor selection. |
 | [FacetDiverseResult](FacetDiverseResult.qmd#dyf.FacetDiverseResult) | Result of facet-based diversification. |
 | [DAGChain](DAGChain.qmd#dyf.DAGChain) | A single DAG chain representing a hierarchical path. |
