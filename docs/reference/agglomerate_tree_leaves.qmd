@@ -1,7 +1,13 @@
 # agglomerate_tree_leaves { #dyf.agglomerate_tree_leaves }
 
 ```python
-agglomerate_tree_leaves(idx, coords, embeddings, n_groups=50)
+agglomerate_tree_leaves(
+    idx,
+    coords,
+    embeddings,
+    n_groups=None,
+    init_centroids=None,
+)
 ```
 
 Agglomerate DYF tree leaves into ~n_groups using embedding centroids.
@@ -11,14 +17,36 @@ then uses complete linkage to merge leaves into n_groups agglomerated
 clusters.  After initial assignment, reassigns individual points to their
 nearest bucket centroid to clean up impure leaves and bad merges.
 
+The reassignment is spherical k-means, so the result is one of many
+near-equivalent solutions and its group ids are arbitrary: rerun on slightly
+different data (an extended index, the next time window) and the groups
+reshuffle. Pass the previous result's ``centroids`` as ``init_centroids`` to
+start from them instead of from the leaf merge. Group ``i`` is then the group
+that grew from row ``i``, so ids carry over and the solution stays near the
+old one. On quarterly stock-correlation windows this kept 75% of groups
+(Jaccard >= 0.5) against 41% for refitting, at the same within-group
+co-movement (sec10quant, 2026-11-01).
+
+Warm-started ids are stable even when the data under them is not: a group
+can keep its id while its members turn over, and a structural break leaves
+the ids in place. Watch ``mean_cosine`` against the previous run, and use a
+separate break check where that matters.
+
 ## Parameters {.doc-section .doc-section-parameters}
 
-| Name       | Type   | Description                                                                  | Default    |
-|------------|--------|------------------------------------------------------------------------------|------------|
-| idx        |        | An open ``LazyIndex`` handle (used to read tree structure and leaf batches). | _required_ |
-| coords     |        | (N, 2-or-3) UMAP coordinates for every item.                                 | _required_ |
-| embeddings |        | (N, D) embedding matrix (float32).                                           | _required_ |
-| n_groups   |        | Target number of agglomerated buckets (default 50).                          | `50`       |
+| Name           | Type   | Description                                                                                                                                                                                                                                                                                  | Default    |
+|----------------|--------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|
+| idx            |        | An open ``LazyIndex`` handle (used to read tree structure and leaf batches).                                                                                                                                                                                                                 | _required_ |
+| coords         |        | (N, 2-or-3) UMAP coordinates for every item.                                                                                                                                                                                                                                                 | _required_ |
+| embeddings     |        | (N, D) embedding matrix (float32).                                                                                                                                                                                                                                                           | _required_ |
+| n_groups       |        | Target number of agglomerated buckets (default 50). With ``init_centroids`` the count is ``len(init_centroids)``; leave this unset.                                                                                                                                                          | `None`     |
+| init_centroids |        | Optional (k, D) array, usually a previous result's ``centroids``, in the same embedding space as ``embeddings``. Skips the leaf merge; group ids are row indices; a group that gets no points keeps its row and is listed in ``empty_groups``. The tree is still read for ``item_leaf_map``. | `None`     |
+
+## Raises {.doc-section .doc-section-raises}
+
+| Name   | Type                       | Description                                                                                                                    |
+|--------|----------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+|        | [ValueError](`ValueError`) | ``init_centroids`` has the wrong shape or dimension, contains non-finite values or a zero row, or disagrees with ``n_groups``. |
 
 ## Returns {.doc-section .doc-section-returns}
 
@@ -31,5 +59,8 @@ nearest bucket centroid to clean up impure leaves and bad merges.
 |        |        | *  ``label_data`` – list of dicts with centroid x/y/z, size, cid.                                              |
 |        |        | *  ``item_leaf_map`` – int32 array (N,) mapping each item to its tree leaf ``node_id`` (before agglomeration). |
 |        |        | *  ``tree`` – raw tree node list from ``idx.get_tree_structure()``.                                            |
+|        |        | Also carries ``centroids`` (row ``i`` = group ``i``), ``empty_groups`` and                                     |
+|        |        | ``mean_cosine``. Without ``init_centroids``, ids are relabelled to                                             |
+|        |        | ``0..n_groups-1`` after reassignment, so ``centroids`` has no gaps.                                            |
 |        |        | When the tree has fewer than two leaves, ``.ok`` is False and the array fields                                 |
 |        |        | are None — check ``.ok`` rather than testing ``point_labels is None``.                                         |

@@ -6,8 +6,6 @@ BridgeIndex(
     n_query_anchors=10,
     expansion_k=200,
     global_num_bits=None,
-    facet_num_bits=None,
-    dense_percentile=75,
     min_bucket_size=20,
     include_sparse_points=0,
     seed=42,
@@ -15,31 +13,30 @@ BridgeIndex(
     _anchor_indices=None,
     _anchor_embeddings=None,
     _neighborhoods=None,
-    _super_connectors=None,
-    _bridge_indices=None,
     _fitted=False,
 )
 ```
 
-Two-tier RAG index using bridge-based anchors for efficient retrieval.
+Two-tier RAG index over farthest-point anchors.
 
 Instead of indexing all embeddings, BridgeIndex selects a small set of
 "anchor" points that provide good coverage of the embedding space.
 Queries first find nearby anchors, then expand to their neighborhoods.
 
-The key innovation is using bridge points (which connect multiple LSH
-buckets) as anchors rather than cluster centroids. Bridges naturally
-occur at semantic boundaries and provide better coverage.
+Anchors are chosen by greedy farthest-point sampling over every point. The
+name is historical: anchors used to be restricted to LSH bridge points and
+seeded with super connectors, and both cost recall (see the module docstring).
 
 ## Attributes {.doc-section .doc-section-attributes}
 
-| Name            | Type                 | Description                                                                                                                         |
-|-----------------|----------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| n_anchors       | [int](`int`)         | Number of anchor points to use                                                                                                      |
-| n_query_anchors | [int](`int`)         | Number of anchors to retrieve per query                                                                                             |
-| expansion_k     | [int](`int`)         | Size of neighborhood to expand from each anchor                                                                                     |
-| global_num_bits | [int](`int`) \| None | LSH bits for global bucketing (default None = derive from corpus size; a fixed value closes the dense-bucket gate on small corpora) |
-| seed            | [int](`int`)         | Random seed for reproducibility                                                                                                     |
+| Name                  | Type                 | Description                                                                                                               |
+|-----------------------|----------------------|---------------------------------------------------------------------------------------------------------------------------|
+| n_anchors             | [int](`int`)         | Number of anchor points to use                                                                                            |
+| n_query_anchors       | [int](`int`)         | Number of anchors to retrieve per query                                                                                   |
+| expansion_k           | [int](`int`)         | Size of neighborhood to expand from each anchor                                                                           |
+| global_num_bits       | [int](`int`) \| None | LSH bits for the bucketing that ``include_sparse_points`` uses (default None = derive from corpus size); unused otherwise |
+| include_sparse_points | [int](`int`)         | Extra random anchors drawn from the smallest LSH buckets                                                                  |
+| seed                  | [int](`int`)         | Random seed for reproducibility                                                                                           |
 
 ## Example {.doc-section .doc-section-example}
 
@@ -59,7 +56,6 @@ occur at semantic boundaries and provide better coverage.
 | [evaluate_recall](#dyf.BridgeIndex.evaluate_recall) | Evaluate recall against brute-force search. |
 | [fit](#dyf.BridgeIndex.fit) | Build the bridge index from embeddings. |
 | [get_anchors](#dyf.BridgeIndex.get_anchors) | Return the anchor point indices. |
-| [get_super_connectors](#dyf.BridgeIndex.get_super_connectors) | Return the super connector analysis. |
 | [query](#dyf.BridgeIndex.query) | Retrieve top-k candidates for a query embedding. |
 | [query_batch](#dyf.BridgeIndex.query_batch) | Batch query for multiple embeddings. |
 | [summary](#dyf.BridgeIndex.summary) | Return a summary of the index. |
@@ -114,14 +110,6 @@ BridgeIndex.get_anchors()
 ```
 
 Return the anchor point indices.
-
-### get_super_connectors { #dyf.BridgeIndex.get_super_connectors }
-
-```python
-BridgeIndex.get_super_connectors()
-```
-
-Return the super connector analysis.
 
 ### query { #dyf.BridgeIndex.query }
 

@@ -6,28 +6,38 @@ select_orthogonal_anchors(
     k,
     seed_indices=None,
     candidate_indices=None,
-    use_bridges=True,
-    global_num_bits=12,
+    use_bridges=False,
+    global_num_bits=None,
     seed=42,
+    min_bucket_size=20,
 )
 ```
 
-Select k maximally spread anchors using greedy farthest-point sampling.
+Select exactly ``k`` maximally spread anchors using greedy farthest-point sampling.
 
-Achieves ~87% of full-bridge recall with ~22% of anchors by eliminating
-redundancy in anchor placement.
+``k`` is the total count. Seeds are included first; when there are more seeds than
+``k``, the same farthest-point rule picks ``k`` of them, so the result is always
+``min(k, available points)`` long.
+
+The defaults are no seeds and every point as a candidate. Until 2026-12-14 the
+defaults were super-connector seeds and bridge-point candidates; measured as
+``BridgeIndex`` recall@10 at 200 anchors on 10k points, both lost to plain
+farthest-point sampling on all three corpora (banking77, ag_news, sec10quant;
+``benchmarks/super_connector_seed_value_2026_12_14.py``), and super connectors
+were removed.
 
 ## Parameters {.doc-section .doc-section-parameters}
 
-| Name              | Type                                             | Description                                              | Default    |
-|-------------------|--------------------------------------------------|----------------------------------------------------------|------------|
-| embeddings        | [np](`numpy`).[ndarray](`numpy.ndarray`)         | Normalized embeddings (n_points, dim)                    | _required_ |
-| k                 | [int](`int`)                                     | Number of anchors to select                              | _required_ |
-| seed_indices      | [np](`numpy`).[ndarray](`numpy.ndarray`) \| None | Initial seed points (default: super connectors)          | `None`     |
-| candidate_indices | [np](`numpy`).[ndarray](`numpy.ndarray`) \| None | Pool to select from (default: bridges or all points)     | `None`     |
-| use_bridges       | [bool](`bool`)                                   | If True and candidate_indices is None, use bridge points | `True`     |
-| global_num_bits   | [int](`int`)                                     | LSH bits for bridge detection                            | `12`       |
-| seed              | [int](`int`)                                     | Random seed                                              | `42`       |
+| Name              | Type                                             | Description                                                                                                                          | Default    |
+|-------------------|--------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|------------|
+| embeddings        | [np](`numpy`).[ndarray](`numpy.ndarray`)         | Normalized embeddings (n_points, dim)                                                                                                | _required_ |
+| k                 | [int](`int`)                                     | Number of anchors to select (exact)                                                                                                  | _required_ |
+| seed_indices      | [np](`numpy`).[ndarray](`numpy.ndarray`) \| None | Initial seed points (default: none; selection starts from the first candidate)                                                       | `None`     |
+| candidate_indices | [np](`numpy`).[ndarray](`numpy.ndarray`) \| None | Pool to select from (default: all points, or bridge points when ``use_bridges``)                                                     | `None`     |
+| use_bridges       | [bool](`bool`)                                   | If True and candidate_indices is None, restrict candidates to LSH bridge points. Off by default: it lowered recall where measured.   | `False`    |
+| global_num_bits   | [int](`int`) \| None                             | LSH bits for bridge detection when ``use_bridges``. Default derives the resolution from ``n_points`` (see :func:`_derive_num_bits`). | `None`     |
+| seed              | [int](`int`)                                     | Random seed for bridge detection                                                                                                     | `42`       |
+| min_bucket_size   | [int](`int`)                                     | Used when deriving ``global_num_bits``.                                                                                              | `20`       |
 
 ## Returns {.doc-section .doc-section-returns}
 

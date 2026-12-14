@@ -6,7 +6,7 @@ requirement was `>= 0.10.0`, one of four disagreeing copies of the same number.
 
 Builds a dyf tree over a dense embedding corpus and routes queries through it with a
 batched, rayon-parallel Rust kernel (``dyf_rs.dense_search_batch``). The kernel is a
-faithful port of the Python multiprobe (top-k identical) at ~100x lower per-query
+faithful port of the Python multiprobe (top-k identical) at ~6x lower per-query
 latency — on 8.84M MSMARCO it reproduces dyf-mp recall at ~9ms/query vs ~58ms in pure
 Python. This is the *dense in-memory* path; the on-disk LazyIndex path is unchanged.
 

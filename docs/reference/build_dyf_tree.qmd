@@ -17,19 +17,36 @@ At each level, fits a DensityClassifier with ``num_bits`` bits, producing
 up to 2^num_bits children per node.  Centroid similarities are stored as
 per-point margins for boundary persistence analysis.
 
+The tree partitions **directions**, not positions. Every fit path in the underlying
+``DensityClassifier`` L2-normalises each row before PCA and hashing, so two points with the
+same direction and different norms land in the same leaf. That is the right geometry for
+embeddings (already unit-norm) and for PCA scores whose norm is a nuisance — on scRNA-seq
+PCA-50 the norm is library size and cell-cycle amplitude, and removing it measurably helps
+(``KNOWN_ISSUES.md`` #11: an un-normalised tree cost 0.1–0.45 ARI on every such dataset).
+It is the wrong geometry for low-dimensional raw features whose norm *is* the structure:
+two concentric rings centred at the origin are the same set of directions and become
+indistinguishable (leaf purity at chance). For such data, pre-scale so the norm is
+uninformative, or use a connectivity / density method instead.
+
 ## Parameters {.doc-section .doc-section-parameters}
 
-| Name          | Type   | Description                                                                                                                                                       | Default     |
-|---------------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------|
-| embeddings    |        | (n, d) array of embedding vectors.                                                                                                                                | _required_  |
-| max_depth     |        | Maximum tree depth (number of recursive splits).                                                                                                                  | _required_  |
-| num_bits      |        | LSH bits per level (default 3 = up to 8-way splits).                                                                                                              | `3`         |
-| min_leaf_size |        | Stop splitting when a node has fewer than            2 * min_leaf_size points.                                                                                    | `4`         |
-| seed          |        | Random seed for DensityClassifier.                                                                                                                                | `42`        |
-| fit_method    |        | Fitting method — 'raw_pca' (default, PCA on full data),         'pca' (PCA on centroid subset), or 'itq'         (iterative quantization for tighter partitions). | `'raw_pca'` |
+| Name          | Type   | Description                                                                                                                                                              | Default     |
+|---------------|--------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------|
+| embeddings    |        | (n, d) array of embedding vectors. Rows are L2-normalised internally         (see above); passing unit vectors is not required but is what the         geometry assumes. | _required_  |
+| max_depth     |        | Maximum tree depth (number of recursive splits).                                                                                                                         | _required_  |
+| num_bits      |        | LSH bits per level (default 3 = up to 8-way splits).                                                                                                                     | `3`         |
+| min_leaf_size |        | Stop splitting when a node has fewer than            2 * min_leaf_size points.                                                                                           | `4`         |
+| seed          |        | Random seed for DensityClassifier.                                                                                                                                       | `42`        |
+| fit_method    |        | Fitting method — 'raw_pca' (default, PCA on full data),         'pca' (PCA on centroid subset), or 'itq'         (iterative quantization for tighter partitions).        | `'raw_pca'` |
 
 ## Returns {.doc-section .doc-section-returns}
 
-| Name   | Type   | Description                                                      |
-|--------|--------|------------------------------------------------------------------|
-|        |        | Tree dict with keys: children, indices, depth, point_margin_map. |
+| Name   | Type   | Description                                                                           |
+|--------|--------|---------------------------------------------------------------------------------------|
+|        |        | Tree dict with keys: children, indices, depth, point_margin_map, build_params.        |
+|        |        | ``build_params`` records the arguments this build actually used, so                   |
+|        |        | ``write_lazy_index`` can store the truth instead of guessing. Before this was added,  |
+|        |        | a caller who omitted ``build_params=`` got ``num_bits=3, min_leaf_size=4, seed=42``   |
+|        |        | written into the file — this function's *defaults*, presented as recorded fact. A 50k |
+|        |        | product index built with ``num_bits=2, min_leaf_size=64`` reported 3 and 4, so        |
+|        |        | rebuilding from the recorded params produced 19,974 leaves instead of 842.            |

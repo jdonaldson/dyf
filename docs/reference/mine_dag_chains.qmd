@@ -53,4 +53,5 @@ Chains flow from general → specific, following the diversity gradient.
 - Low diversity points (decades, months) have highly coherent neighbors
 - High diversity points sit at intersections of multiple topics
 - Chains often converge to common "sinks" (abstract concepts)
-- ~100% of extracted chains follow monotonic diversity gradient
+- Every chain is monotonic in diversity by construction: each edge points from
+  the higher-diversity node to the lower one

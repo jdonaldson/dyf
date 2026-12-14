@@ -20,7 +20,10 @@ Uses a two-tier approach:
 3. Add bridge edges to connect them
 4. Exclude "double outliers" that don't fit either
 
-This achieves ~96% coverage vs ~89% for single-threshold approach.
+The 0.55 / 0.45 defaults are absolute cosines; on SEC text and MoCap both admit 99–100% of
+neighbour pairs, so the two tiers are not separated by them on real corpora
+(KNOWN_ISSUES.md, P2 sweep: `ontology.py`). An earlier "~96% vs ~89% coverage" claim had
+no source and was removed.
 
 ## Parameters {.doc-section .doc-section-parameters}
 

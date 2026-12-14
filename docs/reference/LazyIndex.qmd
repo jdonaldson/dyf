@@ -24,6 +24,7 @@ print(idx.tree_summary)
 | [has_stored_fields](#dyf.LazyIndex.has_stored_fields) | True if this index has stored fields. |
 | [is_pq](#dyf.LazyIndex.is_pq) | True if this index uses Product Quantization. |
 | [quantization](#dyf.LazyIndex.quantization) | Read quantization string from BuildParams. |
+| [reachable_items](#dyf.LazyIndex.reachable_items) | Rows held by some leaf — the rows search and extraction can actually return. |
 | [stored_field_names](#dyf.LazyIndex.stored_field_names) | List of stored field names (empty if no stored fields). |
 | [tree_summary](#dyf.LazyIndex.tree_summary) | Tree stats without touching Arrow data. See :class:`TreeSummary`. |
 
@@ -40,6 +41,7 @@ print(idx.tree_summary)
 | [get_split_hyperplanes](#dyf.LazyIndex.get_split_hyperplanes) | Return the PCA hyperplane(s) for each internal node. |
 | [get_stored_fields](#dyf.LazyIndex.get_stored_fields) | Look up stored fields for given item indices without re-searching. |
 | [get_tree_structure](#dyf.LazyIndex.get_tree_structure) | Export tree hierarchy for visualization (FlatBuffers only, no Arrow). |
+| [route](#dyf.LazyIndex.route) | Route rows through this index's frozen tree without changing it. |
 | [search](#dyf.LazyIndex.search) | Search the index for nearest neighbors. |
 | [search_ivf](#dyf.LazyIndex.search_ivf) | IVF-style search: rank leaves by centroid similarity, then score. |
 | [to_faiss](#dyf.LazyIndex.to_faiss) | Export dyf index as a FAISS IVF index. |
@@ -197,6 +199,34 @@ Export tree hierarchy for visualization (FlatBuffers only, no Arrow).
 |--------|---------------------------------------------------------|----------------------------------------------------------------|
 |        | [list](`list`)\[[TreeNode](`dyf.lazy_index.TreeNode`)\] | list of dicts with keys: node_id, parent_id, depth, num_items, |
 |        | [list](`list`)\[[TreeNode](`dyf.lazy_index.TreeNode`)\] | is_leaf, batch_index. Cached after first call.                 |
+
+### route { #dyf.LazyIndex.route }
+
+```python
+LazyIndex.route(vectors)
+```
+
+Route rows through this index's frozen tree without changing it.
+
+This is the read path of a frozen basis: fit an index once, then give later data the
+same addresses the fitted data has. Each row follows the primary path search would
+take with ``nprobe=1`` — rows are L2-normalised, hashed against each internal node's
+stored hyperplanes, and sent to the child for that bucket. A bucket with no child
+(empty at build time) falls back to the child with the cheapest margin-weighted bit
+flips, and the row is marked ``unseen``. Rows the index was built from route to the
+leaf that holds them.
+
+#### Parameters {.doc-section .doc-section-parameters}
+
+| Name    | Type   | Description                                                 | Default    |
+|---------|--------|-------------------------------------------------------------|------------|
+| vectors |        | (n, dim) or (dim,) array. Any float dtype; cast to float32. | _required_ |
+
+#### Returns {.doc-section .doc-section-returns}
+
+| Name   | Type                                        | Description                                                            |
+|--------|---------------------------------------------|------------------------------------------------------------------------|
+|        | [RouteResult](`dyf.lazy_index.RouteResult`) | RouteResult with ``leaf``, ``path`` and ``unseen`` arrays of length n. |
 
 ### search { #dyf.LazyIndex.search }
 

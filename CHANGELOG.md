@@ -117,6 +117,15 @@ thresholds admit 99–100% of neighbour pairs on SEC text and MoCap
 (`benchmarks/audit_absolute_thresholds.py`), so the two tiers it describes are not separated
 by them on real corpora. The number is removed and the docstring points to `KNOWN_ISSUES.md`.
 
+**`dense_search` claimed "~100x lower per-query latency"** than the Python multiprobe, next to
+its own measurement of ~9 ms vs ~58 ms per query on 8.84M MSMARCO, which is about 6x. The 100x
+first appeared in the commit that introduced the module (0.10.0 changelog) with no other
+source; the docstring now says ~6x.
+
+**API reference regenerated** (quartodoc). The committed pages had drifted from the code before
+this cycle — `select_orthogonal_anchors` still showed `global_num_bits=12` — and the docs CI
+publishes them as committed without rebuilding.
+
 ### Documented
 
 **dyf.io and the README now describe dyf as a clustering lens, and describe the shipped
