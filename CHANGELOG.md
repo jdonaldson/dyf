@@ -15,7 +15,7 @@ documented demos, the data builders and `puppet/`.
 
 ### Added
 
-**`DensityClassifier.fit_centered_pca` (dyf-rs, unreleased; needs a dyf-rs release).**
+**`DensityClassifier.fit_centered_pca` (dyf-rs ≥ 0.13.0).**
 Hyperplanes from PCA of all points rather than of random-bucket centroids, each bit split at
 the projected data mean rather than at the origin; `get_offsets()` returns the thresholds.
 The covariance is accumulated in 8192-row chunks (O(d²) extra memory instead of a centred
@@ -35,7 +35,7 @@ the same mean split, reproduced at only 0.72 / 0.36 / 0.23. Costs: 0.37 s vs
 
 ### Changed
 
-**Every `DensityClassifier` PCA now converges (dyf-rs, unreleased).** The 20-step power
+**Every `DensityClassifier` PCA now converges (dyf-rs ≥ 0.13.0).** The 20-step power
 iteration stopped on a step count, not on convergence: on the nine bench sets its worst
 well-separated component of a 14-bit `fit_raw_pca` sat at |cos| 0.05–0.56 to the exact
 eigenvector, and on sec10quant components 6–10 changed with the seed. It is replaced by
