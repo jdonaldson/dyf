@@ -15,6 +15,47 @@ documented demos, the data builders and `puppet/`.
 
 ### Added
 
+**`DensityClassifier.fit_centered_pca` (dyf-rs, unreleased; needs a dyf-rs release).**
+Hyperplanes from PCA of all points rather than of random-bucket centroids, each bit split at
+the projected data mean rather than at the origin; `get_offsets()` returns the thresholds.
+The covariance is accumulated in 8192-row chunks (O(d²) extra memory instead of a centred
+n × d copy; the sum does not depend on row order) and decomposed by the converged solver
+below, so the fit has no seed dependence: on 229k × 768 its components match numpy's exact
+eigenvectors at |cos| 1.0000 and its buckets match numpy's mean split exactly
+(`benchmarks/density_classifier_fit_centered_pca_check_2026_12_13.py`). On sec10quant
+(30k paragraphs, three 80% subsamples, 10 bits) the scores the lifecycle pipeline reads
+reproduced at rank correlation 0.91 / 0.77 / 0.64 (centroid similarity / bridge ratio /
+recovery depth) vs 0.73 / 0.41 / 0.10 for `fit()` at a fixed seed, and centroid similarity
+found near-duplicates at AUC 0.628 vs 0.549
+(`benchmarks/density_classifier_consumer_scores_probe_2026_12_13.py`). The reproducibility
+comes from using all points, not from the exact solver: centroid PCA decomposed exactly, with
+the same mean split, reproduced at only 0.72 / 0.36 / 0.23. Costs: 0.37 s vs
+0.30 s for `fit()` on 229k × 768, and ~1,000 occupied buckets instead of ~230, which makes
+`bridge_persistence` several times slower (#15).
+
+### Changed
+
+**Every `DensityClassifier` PCA now converges (dyf-rs, unreleased).** The 20-step power
+iteration stopped on a step count, not on convergence: on the nine bench sets its worst
+well-separated component of a 14-bit `fit_raw_pca` sat at |cos| 0.05–0.56 to the exact
+eigenvector, and on sec10quant components 6–10 changed with the seed. It is replaced by
+Chebyshev-filtered block subspace iteration with Rayleigh–Ritz, stopped on a residual test
+(≤ 1e-5 · θ₁), from a fixed start block, with eigenvector signs fixed. Its filter degree is
+capped per step so no wanted direction is swamped below f32 precision. All nine sets now
+match the exact eigenvectors at |cos| 1.0000 (`benchmarks/block_eigen_solver_checks_2026_12_13.py`).
+`fit()`, `fit_raw_pca`, the stability seeds and every `build_dyf_tree` node use it, so
+**bucket ids and trees change**, and **trees no longer depend on the seed**: on eight bench
+sets the 42/43/44 seed range of tree ARI went from 0.0005–0.076 to 0.0000. Tree quality over
+those eight sets: Louvain ARI +0.006 mean, leaf-majority ARI −0.0003 mean; MNIST Louvain
+fell 0.581 → 0.549, which five shared 95% subsamples put within subsample noise
+(−0.013 ± 0.011; `benchmarks/block_eigen_mnist_subsample_noise_2026_12_13.py`). Costs,
+against dyf-rs 0.12.0: `build_dyf_tree` 1.4–1.7× slower (fashion_mnist, ag_news; single
+builds, varies by run), a 600-row node fit 1.0–2.3× slower (worst: 3 bits at d = 768 on
+random data, 2.2 → 5.0 ms, where no eigengap helps), `fit()` on 229k × 768 unchanged
+(0.30 s). The pre-registered gate allowed 2× and failed on that one node timing and on the
+MNIST Louvain cell; shipped with those costs stated. `ComputeBackend::power_iteration` stays
+for the GPU binding only.
+
 **`compute_louvain_hierarchy` reports each community's re-cut inflow.** New key
 `community_inflow`: per final community, the share of members whose Louvain label before the
 Voronoi re-cut was a different community. Near 0 means the cell is the community it is named

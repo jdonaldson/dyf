@@ -1,0 +1,42 @@
+  old_power_iteration_0.12.0 sub=0 first=0 leaves=3250 oracle=0.7242 louvain=0.5718 (0.5s)
+  old_power_iteration_0.12.0 sub=1 first=0 leaves=3308 oracle=0.7268 louvain=0.5974 (0.5s)
+  old_power_iteration_0.12.0 sub=2 first=0 leaves=3283 oracle=0.7261 louvain=0.6029 (0.5s)
+  old_power_iteration_0.12.0 sub=3 first=0 leaves=3304 oracle=0.7198 louvain=0.5923 (0.5s)
+  old_power_iteration_0.12.0 sub=4 first=0 leaves=3252 oracle=0.7229 louvain=0.5907 (0.4s)
+  new_block_solver sub=0 first=0 leaves=3275 oracle=0.7265 louvain=0.5900 (0.7s)
+  new_block_solver sub=1 first=0 leaves=3351 oracle=0.7203 louvain=0.5834 (0.6s)
+  new_block_solver sub=2 first=0 leaves=3330 oracle=0.7266 louvain=0.6024 (0.6s)
+  new_block_solver sub=3 first=0 leaves=3339 oracle=0.7170 louvain=0.5424 (0.6s)
+  new_block_solver sub=4 first=0 leaves=3330 oracle=0.7233 louvain=0.5736 (0.6s)
+louvain_ari  old 0.5910 (sd 0.0117) new 0.5784 (sd 0.0227) diff -0.0127 SE 0.0114 z -1.11
+             per subsample old [0.5718, 0.5974, 0.6029, 0.5923, 0.5907] new [0.59, 0.5834, 0.6024, 0.5424, 0.5736]
+  -> verdict (rule): within subsample noise
+oracle_ari   old 0.7240 (sd 0.0028) new 0.7227 (sd 0.0041) diff -0.0012 SE 0.0022 z -0.56
+             per subsample old [0.7242, 0.7268, 0.7261, 0.7198, 0.7229] new [0.7265, 0.7203, 0.7266, 0.717, 0.7233]
+=== rerun with k-scaled oversampling clamp(k,4,8) and a hashed subsample check (2026-12-13) ===
+  old_power_iteration_0.12.0 sub=0 idx=fd79ef97a600c508 leaves=3250 oracle=0.7242 louvain=0.5718 (0.5s)
+  old_power_iteration_0.12.0 sub=1 idx=8be8370fec10d403 leaves=3308 oracle=0.7268 louvain=0.5974 (0.5s)
+  old_power_iteration_0.12.0 sub=2 idx=6c0e59de74501f33 leaves=3283 oracle=0.7261 louvain=0.6029 (0.5s)
+  old_power_iteration_0.12.0 sub=3 idx=41edf98d92569492 leaves=3304 oracle=0.7198 louvain=0.5923 (0.5s)
+  old_power_iteration_0.12.0 sub=4 idx=e8fe39654569859e leaves=3252 oracle=0.7229 louvain=0.5907 (0.4s)
+  new_block_solver sub=0 idx=fd79ef97a600c508 leaves=3275 oracle=0.7265 louvain=0.5900 (0.6s)
+  new_block_solver sub=1 idx=8be8370fec10d403 leaves=3351 oracle=0.7203 louvain=0.5834 (0.6s)
+  new_block_solver sub=2 idx=6c0e59de74501f33 leaves=3330 oracle=0.7266 louvain=0.6024 (0.6s)
+  new_block_solver sub=3 idx=41edf98d92569492 leaves=3339 oracle=0.7170 louvain=0.5424 (0.6s)
+  new_block_solver sub=4 idx=e8fe39654569859e leaves=3330 oracle=0.7233 louvain=0.5736 (0.6s)
+louvain_ari  old 0.5910 (sd 0.0117) new 0.5784 (sd 0.0227) diff -0.0127 SE 0.0114 z -1.11
+             per subsample old [0.5718, 0.5974, 0.6029, 0.5923, 0.5907] new [0.59, 0.5834, 0.6024, 0.5424, 0.5736]
+  -> verdict (rule): within subsample noise
+oracle_ari   old 0.7240 (sd 0.0028) new 0.7227 (sd 0.0041) diff -0.0012 SE 0.0022 z -0.56
+             per subsample old [0.7242, 0.7268, 0.7261, 0.7198, 0.7229] new [0.7265, 0.7203, 0.7266, 0.717, 0.7233]
+=== final build (single-chunk scatter fast path), new only (2026-12-13) ===
+  new_block_solver sub=0 idx=fd79ef97a600c508 leaves=3275 oracle=0.7265 louvain=0.5900 (0.7s)
+  new_block_solver sub=1 idx=8be8370fec10d403 leaves=3351 oracle=0.7203 louvain=0.5834 (0.6s)
+  new_block_solver sub=2 idx=6c0e59de74501f33 leaves=3330 oracle=0.7266 louvain=0.6024 (0.6s)
+  new_block_solver sub=3 idx=41edf98d92569492 leaves=3339 oracle=0.7170 louvain=0.5424 (0.6s)
+  new_block_solver sub=4 idx=e8fe39654569859e leaves=3330 oracle=0.7233 louvain=0.5736 (0.6s)
+louvain_ari  old 0.5910 (sd 0.0117) new 0.5784 (sd 0.0227) diff -0.0127 SE 0.0114 z -1.11
+             per subsample old [0.5718, 0.5974, 0.6029, 0.5923, 0.5907] new [0.59, 0.5834, 0.6024, 0.5424, 0.5736]
+  -> verdict (rule): within subsample noise
+oracle_ari   old 0.7240 (sd 0.0028) new 0.7227 (sd 0.0041) diff -0.0012 SE 0.0022 z -0.56
+             per subsample old [0.7242, 0.7268, 0.7261, 0.7198, 0.7229] new [0.7265, 0.7203, 0.7266, 0.717, 0.7233]

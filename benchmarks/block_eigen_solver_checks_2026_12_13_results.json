@@ -1,0 +1,1052 @@
+{
+ "old_power_iteration_0.12.0": {
+  "accuracy": {
+   "ag_news": {
+    "cos": [
+     0.9997,
+     0.9997,
+     0.9984,
+     0.7666,
+     0.7738,
+     0.977,
+     0.2249,
+     0.2245,
+     0.9542,
+     0.9772,
+     0.6982,
+     0.3825,
+     0.6587,
+     0.1735
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9298549921979985,
+    "pass": false
+   },
+   "mnist": {
+    "cos": [
+     1.0,
+     0.9998,
+     0.9996,
+     0.9981,
+     0.9908,
+     0.9925,
+     0.9994,
+     0.9995,
+     0.9979,
+     0.9973,
+     0.9789,
+     0.9803,
+     0.98,
+     0.5561
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9515937332237066,
+    "pass": false
+   },
+   "fashion_mnist": {
+    "cos": [
+     1.0,
+     1.0,
+     1.0,
+     0.3186,
+     0.3073,
+     0.9363,
+     1.0,
+     0.9999,
+     0.9997,
+     0.9998,
+     0.9957,
+     0.9957,
+     0.9996,
+     0.7242
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9660744277537175,
+    "pass": false
+   },
+   "cmu_mocap": {
+    "cos": [
+     1.0,
+     0.998,
+     0.998,
+     0.984,
+     0.984,
+     0.9988,
+     0.9988,
+     0.4679,
+     0.4669,
+     0.9916,
+     0.9376,
+     0.7561,
+     0.816,
+     0.9052
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9870725030164548,
+    "pass": false
+   },
+   "tms_facs": {
+    "cos": [
+     0.9999,
+     0.9999,
+     0.9624,
+     0.9624,
+     0.2521,
+     0.1357,
+     0.5381,
+     0.3918,
+     0.9996,
+     0.8884,
+     0.9111,
+     0.9766,
+     0.9601,
+     0.9674
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9935768714754964,
+    "pass": false
+   },
+   "tms_droplet": {
+    "cos": [
+     1.0,
+     0.9951,
+     0.9951,
+     0.9723,
+     0.3566,
+     0.3693,
+     0.9996,
+     1.0,
+     0.9793,
+     0.9787,
+     0.0524,
+     0.0526,
+     0.966,
+     0.4349
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9439612900925282,
+    "pass": false
+   },
+   "banking77": {
+    "cos": [
+     1.0,
+     0.9988,
+     0.9988,
+     0.9814,
+     0.9808,
+     0.9696,
+     0.9694,
+     0.5212,
+     0.5815,
+     0.9442,
+     0.9832,
+     0.8519,
+     0.8399,
+     0.6312
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9650790870057927,
+    "pass": false
+   },
+   "clinc150": {
+    "cos": [
+     1.0,
+     0.9991,
+     0.9966,
+     0.3994,
+     0.3924,
+     0.9762,
+     0.8287,
+     0.8432,
+     0.9984,
+     0.9977,
+     0.9099,
+     0.5377,
+     0.885,
+     0.9319
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9474143762106991,
+    "pass": false
+   },
+   "sec10quant": {
+    "cos": [
+     1.0,
+     0.9999,
+     0.9999,
+     0.9982,
+     0.9981,
+     0.9977,
+     0.9894,
+     0.8255,
+     0.8308,
+     0.9981,
+     0.9655,
+     0.2481,
+     0.5095,
+     0.7159
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9970727377443784,
+    "pass": false
+   }
+  },
+  "speed": {
+   "node_raw_pca_d384_b3_ms": 1.053541956935078,
+   "node_raw_pca_d384_b14_ms": 2.4384589632973075,
+   "node_raw_pca_d768_b3_ms": 2.1957079879939556,
+   "node_raw_pca_d768_b14_ms": 5.473083991091698,
+   "node_raw_pca_d1536_b3_ms": 8.795959001872689,
+   "node_raw_pca_d1536_b14_ms": 21.620667015668005,
+   "fit_sec10quant_229k_s": 0.293905749975238,
+   "tree_fashion_mnist_s": 0.26649408298544586,
+   "tree_ag_news_s": 1.7824191669933498
+  },
+  "tree": {
+   "ag_news": [
+    {
+     "seed": 42,
+     "leaves": 6125,
+     "oracle_ari": 0.6714066885132353,
+     "louvain_ari": 0.24720710533300844,
+     "t": 3.3544627499650232
+    },
+    {
+     "seed": 43,
+     "leaves": 5919,
+     "oracle_ari": 0.6701020100809335,
+     "louvain_ari": 0.22430719300690685,
+     "t": 3.3026842499966733
+    },
+    {
+     "seed": 44,
+     "leaves": 6084,
+     "oracle_ari": 0.6761844440448561,
+     "louvain_ari": 0.2350398339526747,
+     "t": 3.274837540986482
+    }
+   ],
+   "mnist": [
+    {
+     "seed": 42,
+     "leaves": 3312,
+     "oracle_ari": 0.720750686405711,
+     "louvain_ari": 0.5941141006780233,
+     "t": 0.5062093330197968
+    },
+    {
+     "seed": 43,
+     "leaves": 3306,
+     "oracle_ari": 0.7105961457077359,
+     "louvain_ari": 0.5751844485757773,
+     "t": 0.5189990419894457
+    },
+    {
+     "seed": 44,
+     "leaves": 3334,
+     "oracle_ari": 0.7195844426525141,
+     "louvain_ari": 0.5739661995618384,
+     "t": 0.5942202920559794
+    }
+   ],
+   "fashion_mnist": [
+    {
+     "seed": 42,
+     "leaves": 2501,
+     "oracle_ari": 0.6291907246874898,
+     "louvain_ari": 0.468620980203694,
+     "t": 0.46987445902777836
+    },
+    {
+     "seed": 43,
+     "leaves": 2459,
+     "oracle_ari": 0.6350219085655198,
+     "louvain_ari": 0.41554155434281637,
+     "t": 0.43144504202064127
+    },
+    {
+     "seed": 44,
+     "leaves": 2530,
+     "oracle_ari": 0.631471578483251,
+     "louvain_ari": 0.3925592730090314,
+     "t": 0.4367924580001272
+    }
+   ],
+   "cmu_mocap": [
+    {
+     "seed": 42,
+     "leaves": 4033,
+     "oracle_ari": 0.9034804827826729,
+     "louvain_ari": 0.17699212034848735,
+     "t": 1.0185801669722423
+    },
+    {
+     "seed": 43,
+     "leaves": 4706,
+     "oracle_ari": 0.9141955972913478,
+     "louvain_ari": 0.127326053268389,
+     "t": 1.0600047089974396
+    },
+    {
+     "seed": 44,
+     "leaves": 4150,
+     "oracle_ari": 0.9000567189187612,
+     "louvain_ari": 0.1600400820327273,
+     "t": 1.0238187499926426
+    }
+   ],
+   "tms_facs": [
+    {
+     "seed": 42,
+     "leaves": 4161,
+     "oracle_ari": 0.8221674304475279,
+     "louvain_ari": 0.6150620151299886,
+     "t": 0.821309375052806
+    },
+    {
+     "seed": 43,
+     "leaves": 4217,
+     "oracle_ari": 0.8208047251608627,
+     "louvain_ari": 0.6064981107923277,
+     "t": 0.7872377500170842
+    },
+    {
+     "seed": 44,
+     "leaves": 4225,
+     "oracle_ari": 0.820434293005395,
+     "louvain_ari": 0.5861398942422475,
+     "t": 0.8478099580388516
+    }
+   ],
+   "tms_droplet": [
+    {
+     "seed": 42,
+     "leaves": 4677,
+     "oracle_ari": 0.7957296600357102,
+     "louvain_ari": 0.5436950907370689,
+     "t": 1.6217218340025283
+    },
+    {
+     "seed": 43,
+     "leaves": 4653,
+     "oracle_ari": 0.7972398667062762,
+     "louvain_ari": 0.543830712773129,
+     "t": 1.4138550420175306
+    },
+    {
+     "seed": 44,
+     "leaves": 4692,
+     "oracle_ari": 0.7920558317415487,
+     "louvain_ari": 0.5433085569484777,
+     "t": 1.4572186669684015
+    }
+   ],
+   "banking77": [
+    {
+     "seed": 42,
+     "leaves": 613,
+     "oracle_ari": 0.507599153296884,
+     "louvain_ari": 0.1454776575355002,
+     "t": 0.40722720802295953
+    },
+    {
+     "seed": 43,
+     "leaves": 611,
+     "oracle_ari": 0.4970116032422479,
+     "louvain_ari": 0.1380276913657279,
+     "t": 0.36932749999687076
+    },
+    {
+     "seed": 44,
+     "leaves": 631,
+     "oracle_ari": 0.504954340898411,
+     "louvain_ari": 0.10820760741557908,
+     "t": 0.4047645829850808
+    }
+   ],
+   "clinc150": [
+    {
+     "seed": 42,
+     "leaves": 1748,
+     "oracle_ari": 0.629949061255807,
+     "louvain_ari": 0.1848549689115506,
+     "t": 0.8149092919775285
+    },
+    {
+     "seed": 43,
+     "leaves": 1858,
+     "oracle_ari": 0.6255363875635602,
+     "louvain_ari": 0.1808917254682948,
+     "t": 0.853065749979578
+    },
+    {
+     "seed": 44,
+     "leaves": 1827,
+     "oracle_ari": 0.6180370762184122,
+     "louvain_ari": 0.16840039973482265,
+     "t": 0.7832578749512322
+    }
+   ]
+  }
+ },
+ "new_block_solver": {
+  "accuracy": {
+   "ag_news": {
+    "cos": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9999999999787008,
+    "pass": true
+   },
+   "mnist": {
+    "cos": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9999999999570625,
+    "pass": true
+   },
+   "fashion_mnist": {
+    "cos": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9999999972277683,
+    "pass": true
+   },
+   "cmu_mocap": {
+    "cos": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9999999989179601,
+    "pass": true
+   },
+   "tms_facs": {
+    "cos": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9999999945160569,
+    "pass": true
+   },
+   "tms_droplet": {
+    "cos": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.99999986721431,
+    "pass": true
+   },
+   "banking77": {
+    "cos": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.999999999459731,
+    "pass": true
+   },
+   "clinc150": {
+    "cos": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9999999999988322,
+    "pass": true
+   },
+   "sec10quant": {
+    "cos": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "separated": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "subspace": 0.9999999982120853,
+    "pass": true
+   }
+  },
+  "speed": {
+   "node_raw_pca_d384_b3_ms": 1.8378749955445528,
+   "node_raw_pca_d384_b14_ms": 3.0197500018402934,
+   "node_raw_pca_d768_b3_ms": 4.9729589954949915,
+   "node_raw_pca_d768_b14_ms": 7.5869999709539115,
+   "node_raw_pca_d1536_b3_ms": 15.598792000673711,
+   "node_raw_pca_d1536_b14_ms": 22.55900000454858,
+   "fit_sec10quant_229k_s": 0.29530333302682266,
+   "tree_fashion_mnist_s": 0.4617284170235507,
+   "tree_ag_news_s": 2.834251082967967
+  },
+  "tree": {
+   "ag_news": [
+    {
+     "seed": 42,
+     "leaves": 5948,
+     "oracle_ari": 0.6719385987748998,
+     "louvain_ari": 0.2521888438791758,
+     "t": 4.027200041979086
+    },
+    {
+     "seed": 43,
+     "leaves": 5948,
+     "oracle_ari": 0.6719385987748998,
+     "louvain_ari": 0.2521888438791758,
+     "t": 4.111485875037033
+    },
+    {
+     "seed": 44,
+     "leaves": 5948,
+     "oracle_ari": 0.6719385987748998,
+     "louvain_ari": 0.2521888438791758,
+     "t": 4.053399749973323
+    }
+   ],
+   "mnist": [
+    {
+     "seed": 42,
+     "leaves": 3364,
+     "oracle_ari": 0.7255365417832023,
+     "louvain_ari": 0.5492994416707135,
+     "t": 0.7402629579883069
+    },
+    {
+     "seed": 43,
+     "leaves": 3364,
+     "oracle_ari": 0.7255365417832023,
+     "louvain_ari": 0.5492994416707135,
+     "t": 0.7070437090005726
+    },
+    {
+     "seed": 44,
+     "leaves": 3364,
+     "oracle_ari": 0.7255365417832023,
+     "louvain_ari": 0.5492994416707135,
+     "t": 0.727132584026549
+    }
+   ],
+   "fashion_mnist": [
+    {
+     "seed": 42,
+     "leaves": 2582,
+     "oracle_ari": 0.6336113870874038,
+     "louvain_ari": 0.45604302650974,
+     "t": 0.5840930000413209
+    },
+    {
+     "seed": 43,
+     "leaves": 2582,
+     "oracle_ari": 0.6336113870874038,
+     "louvain_ari": 0.45604302650974,
+     "t": 0.6260157090146095
+    },
+    {
+     "seed": 44,
+     "leaves": 2582,
+     "oracle_ari": 0.6336113870874038,
+     "louvain_ari": 0.45604302650974,
+     "t": 0.59835479198955
+    }
+   ],
+   "cmu_mocap": [
+    {
+     "seed": 42,
+     "leaves": 3980,
+     "oracle_ari": 0.8922718611520035,
+     "louvain_ari": 0.17276166680438051,
+     "t": 1.1598611249937676
+    },
+    {
+     "seed": 43,
+     "leaves": 3980,
+     "oracle_ari": 0.8922718611520035,
+     "louvain_ari": 0.17276166680438051,
+     "t": 1.2387842499883845
+    },
+    {
+     "seed": 44,
+     "leaves": 3980,
+     "oracle_ari": 0.8922718611520035,
+     "louvain_ari": 0.17276166680438051,
+     "t": 1.2135318749933504
+    }
+   ],
+   "tms_facs": [
+    {
+     "seed": 42,
+     "leaves": 4167,
+     "oracle_ari": 0.8237981354150095,
+     "louvain_ari": 0.5949403404532518,
+     "t": 1.0011714579886757
+    },
+    {
+     "seed": 43,
+     "leaves": 4167,
+     "oracle_ari": 0.8237981354150095,
+     "louvain_ari": 0.5949403404532518,
+     "t": 1.0168331669992767
+    },
+    {
+     "seed": 44,
+     "leaves": 4167,
+     "oracle_ari": 0.8237981354150095,
+     "louvain_ari": 0.5949403404532518,
+     "t": 1.0157721670111641
+    }
+   ],
+   "tms_droplet": [
+    {
+     "seed": 42,
+     "leaves": 4585,
+     "oracle_ari": 0.7961109937597323,
+     "louvain_ari": 0.5488976889976775,
+     "t": 1.5899844160303473
+    },
+    {
+     "seed": 43,
+     "leaves": 4585,
+     "oracle_ari": 0.7961109937597323,
+     "louvain_ari": 0.5488976889976775,
+     "t": 1.6373209590092301
+    },
+    {
+     "seed": 44,
+     "leaves": 4585,
+     "oracle_ari": 0.7961109937597323,
+     "louvain_ari": 0.5488976889976775,
+     "t": 1.63692479202291
+    }
+   ],
+   "banking77": [
+    {
+     "seed": 42,
+     "leaves": 641,
+     "oracle_ari": 0.5032354145984427,
+     "louvain_ari": 0.13486971630223377,
+     "t": 0.477451040991582
+    },
+    {
+     "seed": 43,
+     "leaves": 641,
+     "oracle_ari": 0.5032354145984427,
+     "louvain_ari": 0.13486971630223377,
+     "t": 0.43773495801724494
+    },
+    {
+     "seed": 44,
+     "leaves": 641,
+     "oracle_ari": 0.5032354145984427,
+     "louvain_ari": 0.13486971630223377,
+     "t": 0.4335395419620909
+    }
+   ],
+   "clinc150": [
+    {
+     "seed": 42,
+     "leaves": 1773,
+     "oracle_ari": 0.6219993285609723,
+     "louvain_ari": 0.1915724642826038,
+     "t": 1.0004610000178218
+    },
+    {
+     "seed": 43,
+     "leaves": 1773,
+     "oracle_ari": 0.6219993285609723,
+     "louvain_ari": 0.1915724642826038,
+     "t": 1.0259535840013996
+    },
+    {
+     "seed": 44,
+     "leaves": 1773,
+     "oracle_ari": 0.6219993285609723,
+     "louvain_ari": 0.1915724642826038,
+     "t": 0.9930117499898188
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,76 @@
+{
+ "old_power_iteration_0.12.0": [
+  {
+   "sub": 0,
+   "idx_hash": "fd79ef97a600c508",
+   "leaves": 3250,
+   "oracle_ari": 0.7242003628725973,
+   "louvain_ari": 0.5718456177603672
+  },
+  {
+   "sub": 1,
+   "idx_hash": "8be8370fec10d403",
+   "leaves": 3308,
+   "oracle_ari": 0.7268324623497264,
+   "louvain_ari": 0.5973873722779777
+  },
+  {
+   "sub": 2,
+   "idx_hash": "6c0e59de74501f33",
+   "leaves": 3283,
+   "oracle_ari": 0.7261308100792698,
+   "louvain_ari": 0.602896722791139
+  },
+  {
+   "sub": 3,
+   "idx_hash": "41edf98d92569492",
+   "leaves": 3304,
+   "oracle_ari": 0.7197783332173029,
+   "louvain_ari": 0.592260043140334
+  },
+  {
+   "sub": 4,
+   "idx_hash": "e8fe39654569859e",
+   "leaves": 3252,
+   "oracle_ari": 0.7229060845492123,
+   "louvain_ari": 0.5907374584434266
+  }
+ ],
+ "new_block_solver": [
+  {
+   "sub": 0,
+   "idx_hash": "fd79ef97a600c508",
+   "leaves": 3275,
+   "oracle_ari": 0.7265418881126268,
+   "louvain_ari": 0.5900134561679025
+  },
+  {
+   "sub": 1,
+   "idx_hash": "8be8370fec10d403",
+   "leaves": 3351,
+   "oracle_ari": 0.7202562840625127,
+   "louvain_ari": 0.5834122022196859
+  },
+  {
+   "sub": 2,
+   "idx_hash": "6c0e59de74501f33",
+   "leaves": 3330,
+   "oracle_ari": 0.7265541594990499,
+   "louvain_ari": 0.6023877256853856
+  },
+  {
+   "sub": 3,
+   "idx_hash": "41edf98d92569492",
+   "leaves": 3339,
+   "oracle_ari": 0.7170110962057444,
+   "louvain_ari": 0.5423867273204851
+  },
+  {
+   "sub": 4,
+   "idx_hash": "e8fe39654569859e",
+   "leaves": 3330,
+   "oracle_ari": 0.7232753686083605,
+   "louvain_ari": 0.5736010891040381
+  }
+ ]
+}

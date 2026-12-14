@@ -1,0 +1,13 @@
+|cos| Rust rows vs numpy exact eigh: [1. 1. 1. 1. 1. 1. 1. 1. 1. 1.]
+bucket ids equal to numpy mean split of the returned hyperplanes: 1.00000
+seed 31 vs seed 7 identical buckets: 1.00000
+fit()                n=229,243 d=768: 0.29-0.31s  occupied buckets=219
+fit_raw_pca()        n=229,243 d=768: 0.57-0.60s  occupied buckets=752
+fit_centered_pca()   n=229,243 d=768: 0.57-0.59s  occupied buckets=1019
+=== rerun with the block (ChFSI) solver, 2026-12-13 ===
+|cos| Rust rows vs numpy exact eigh: [1. 1. 1. 1. 1. 1. 1. 1. 1. 1.]
+bucket ids equal to numpy mean split of the returned hyperplanes: 1.00000
+seed 31 vs seed 7 identical buckets: 1.00000
+fit()                n=229,243 d=768: 0.30-0.30s  occupied buckets=233
+fit_raw_pca()        n=229,243 d=768: 0.38-0.39s  occupied buckets=752
+fit_centered_pca()   n=229,243 d=768: 0.37-0.37s  occupied buckets=1019

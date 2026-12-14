@@ -1,0 +1,24 @@
+1M x 384: hash pass 0.11s | streaming cov pass 0.17s | eigh 0.011s
+
+=== banking77 n=13,083  full lift14=204  min eigengap in top-14 / lambda_14 = 0.028
+  m=   500 uniform cos2=0.891±0.021 lift14=213±9 | first-m rows cos2=0.369 lift14=113
+  m=  2000 uniform cos2=0.963±0.007 lift14=214±3 | first-m rows cos2=0.616 lift14=185
+  m= 10000 uniform cos2=0.998±0.000 lift14=207±9 | first-m rows cos2=0.998 lift14=209
+
+=== ag_news n=100,000  full lift14=292  min eigengap in top-14 / lambda_14 = 0.019
+  m=   500 uniform cos2=0.712±0.019 lift14=300±17 | first-m rows cos2=0.437 lift14=134
+  m=  2000 uniform cos2=0.868±0.023 lift14=311±27 | first-m rows cos2=0.615 lift14=232
+  m= 10000 uniform cos2=0.960±0.027 lift14=299±14 | first-m rows cos2=0.756 lift14=331
+  m= 50000 uniform cos2=0.996±0.001 lift14=301±17 | first-m rows cos2=0.925 lift14=324
+
+=== cmu_mocap n=140,837  full lift14=777  min eigengap in top-14 / lambda_14 = 0.013
+  m=   500 uniform cos2=0.935±0.022 lift14=724±16 | first-m rows cos2=0.380 lift14=298
+  m=  2000 uniform cos2=0.963±0.025 lift14=732±40 | first-m rows cos2=0.427 lift14=578
+  m= 10000 uniform cos2=0.969±0.019 lift14=772±28 | first-m rows cos2=0.725 lift14=370
+  m= 50000 uniform cos2=0.996±0.003 lift14=771±14 | first-m rows cos2=0.889 lift14=313
+
+=== tms_droplet n=245,389  full lift14=76  min eigengap in top-14 / lambda_14 = 0.039
+  m=   500 uniform cos2=0.886±0.031 lift14=69±7 | first-m rows cos2=0.389 lift14=18
+  m=  2000 uniform cos2=0.953±0.020 lift14=68±4 | first-m rows cos2=0.399 lift14=15
+  m= 10000 uniform cos2=0.987±0.006 lift14=74±3 | first-m rows cos2=0.692 lift14=30
+  m= 50000 uniform cos2=0.997±0.002 lift14=74±1 | first-m rows cos2=0.841 lift14=65

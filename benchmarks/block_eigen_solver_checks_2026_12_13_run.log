@@ -1,0 +1,307 @@
+build=old_power_iteration_0.12.0 dyf_rs file=/private/tmp/claude-502/s/966983483273/scratchpad/venv_old/lib/python3.11/site-packages/dyf_rs/__init__.py
+
+== accuracy
+  acc ag_news       subspace=0.9299 worst separated |cos|=0.1735 min |cos|=0.1735 pass=False
+  acc mnist         subspace=0.9516 worst separated |cos|=0.5561 min |cos|=0.5561 pass=False
+  acc fashion_mnist subspace=0.9661 worst separated |cos|=0.3073 min |cos|=0.3073 pass=False
+  acc cmu_mocap     subspace=0.9871 worst separated |cos|=0.4669 min |cos|=0.4669 pass=False
+  acc tms_facs      subspace=0.9936 worst separated |cos|=0.1357 min |cos|=0.1357 pass=False
+  acc tms_droplet   subspace=0.9440 worst separated |cos|=0.0524 min |cos|=0.0524 pass=False
+  acc banking77     subspace=0.9651 worst separated |cos|=0.5212 min |cos|=0.5212 pass=False
+  acc clinc150      subspace=0.9474 worst separated |cos|=0.3924 min |cos|=0.3924 pass=False
+  acc sec10quant    subspace=0.9971 worst separated |cos|=0.2481 min |cos|=0.2481 pass=False
+
+== speed
+  speed node fit_raw_pca d=384 bits=3: 1.1 ms
+  speed node fit_raw_pca d=384 bits=14: 2.4 ms
+  speed node fit_raw_pca d=768 bits=3: 2.2 ms
+  speed node fit_raw_pca d=768 bits=14: 5.5 ms
+  speed node fit_raw_pca d=1536 bits=3: 8.8 ms
+  speed node fit_raw_pca d=1536 bits=14: 21.6 ms
+  speed fit() sec10quant 229k x 768: 0.29 s
+  speed build_dyf_tree fashion_mnist: 0.3 s
+  speed build_dyf_tree ag_news: 1.8 s
+
+== tree
+  tree ag_news       seed=42 leaves= 6125 oracle=0.6714 louvain=0.2472 (3.4s)
+  tree ag_news       seed=43 leaves= 5919 oracle=0.6701 louvain=0.2243 (3.3s)
+  tree ag_news       seed=44 leaves= 6084 oracle=0.6762 louvain=0.2350 (3.3s)
+  tree mnist         seed=42 leaves= 3312 oracle=0.7208 louvain=0.5941 (0.5s)
+  tree mnist         seed=43 leaves= 3306 oracle=0.7106 louvain=0.5752 (0.5s)
+  tree mnist         seed=44 leaves= 3334 oracle=0.7196 louvain=0.5740 (0.6s)
+  tree fashion_mnist seed=42 leaves= 2501 oracle=0.6292 louvain=0.4686 (0.5s)
+  tree fashion_mnist seed=43 leaves= 2459 oracle=0.6350 louvain=0.4155 (0.4s)
+  tree fashion_mnist seed=44 leaves= 2530 oracle=0.6315 louvain=0.3926 (0.4s)
+  tree cmu_mocap     seed=42 leaves= 4033 oracle=0.9035 louvain=0.1770 (1.0s)
+  tree cmu_mocap     seed=43 leaves= 4706 oracle=0.9142 louvain=0.1273 (1.1s)
+  tree cmu_mocap     seed=44 leaves= 4150 oracle=0.9001 louvain=0.1600 (1.0s)
+  tree tms_facs      seed=42 leaves= 4161 oracle=0.8222 louvain=0.6151 (0.8s)
+  tree tms_facs      seed=43 leaves= 4217 oracle=0.8208 louvain=0.6065 (0.8s)
+  tree tms_facs      seed=44 leaves= 4225 oracle=0.8204 louvain=0.5861 (0.8s)
+  tree tms_droplet   seed=42 leaves= 4677 oracle=0.7957 louvain=0.5437 (1.6s)
+  tree tms_droplet   seed=43 leaves= 4653 oracle=0.7972 louvain=0.5438 (1.4s)
+  tree tms_droplet   seed=44 leaves= 4692 oracle=0.7921 louvain=0.5433 (1.5s)
+  tree banking77     seed=42 leaves=  613 oracle=0.5076 louvain=0.1455 (0.4s)
+  tree banking77     seed=43 leaves=  611 oracle=0.4970 louvain=0.1380 (0.4s)
+  tree banking77     seed=44 leaves=  631 oracle=0.5050 louvain=0.1082 (0.4s)
+  tree clinc150      seed=42 leaves= 1748 oracle=0.6299 louvain=0.1849 (0.8s)
+  tree clinc150      seed=43 leaves= 1858 oracle=0.6255 louvain=0.1809 (0.9s)
+  tree clinc150      seed=44 leaves= 1827 oracle=0.6180 louvain=0.1684 (0.8s)
+wrote /Users/jdonaldson/Projects/dyf/benchmarks/block_eigen_solver_checks_2026_12_13_results.json
+build=new_block_solver dyf_rs file=/Users/jdonaldson/Projects/dyf-core/dyf-rs/python/dyf_rs/__init__.py
+
+== accuracy
+  acc ag_news       subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc mnist         subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc fashion_mnist subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc cmu_mocap     subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc tms_facs      subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc tms_droplet   subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc banking77     subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc clinc150      subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc sec10quant    subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+
+== speed
+  speed node fit_raw_pca d=384 bits=3: 11.0 ms
+  speed node fit_raw_pca d=384 bits=14: 27.4 ms
+  speed node fit_raw_pca d=768 bits=3: 23.7 ms
+  speed node fit_raw_pca d=768 bits=14: 203.6 ms
+  speed node fit_raw_pca d=1536 bits=3: 237.8 ms
+  speed node fit_raw_pca d=1536 bits=14: 286.9 ms
+  speed fit() sec10quant 229k x 768: 0.32 s
+  speed build_dyf_tree fashion_mnist: 0.5 s
+  speed build_dyf_tree ag_news: 4.0 s
+
+== tree
+  tree ag_news       seed=42 leaves= 5948 oracle=0.6719 louvain=0.2522 (5.4s)
+  tree ag_news       seed=43 leaves= 5931 oracle=0.6717 louvain=0.2274 (5.7s)
+  tree ag_news       seed=44 leaves= 5948 oracle=0.6719 louvain=0.2522 (5.6s)
+  tree mnist         seed=42 leaves= 3364 oracle=0.7255 louvain=0.5493 (0.9s)
+  tree mnist         seed=43 leaves= 3364 oracle=0.7255 louvain=0.5493 (0.9s)
+  tree mnist         seed=44 leaves= 3364 oracle=0.7255 louvain=0.5493 (0.8s)
+  tree fashion_mnist seed=42 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.7s)
+  tree fashion_mnist seed=43 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.7s)
+  tree fashion_mnist seed=44 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.7s)
+  tree cmu_mocap     seed=42 leaves= 3981 oracle=0.8891 louvain=0.1899 (1.2s)
+  tree cmu_mocap     seed=43 leaves= 3980 oracle=0.8923 louvain=0.1728 (1.2s)
+  tree cmu_mocap     seed=44 leaves= 3980 oracle=0.8923 louvain=0.1728 (1.2s)
+  tree tms_facs      seed=42 leaves= 4167 oracle=0.8238 louvain=0.5949 (1.1s)
+  tree tms_facs      seed=43 leaves= 4167 oracle=0.8238 louvain=0.5949 (1.1s)
+  tree tms_facs      seed=44 leaves= 4167 oracle=0.8238 louvain=0.5949 (1.1s)
+  tree tms_droplet   seed=42 leaves= 4585 oracle=0.7961 louvain=0.5483 (1.6s)
+  tree tms_droplet   seed=43 leaves= 4585 oracle=0.7961 louvain=0.5489 (1.7s)
+  tree tms_droplet   seed=44 leaves= 4585 oracle=0.7961 louvain=0.5489 (1.8s)
+  tree banking77     seed=42 leaves=  641 oracle=0.5032 louvain=0.1349 (0.6s)
+  tree banking77     seed=43 leaves=  641 oracle=0.5032 louvain=0.1349 (0.5s)
+  tree banking77     seed=44 leaves=  641 oracle=0.5032 louvain=0.1349 (0.5s)
+  tree clinc150      seed=42 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.3s)
+  tree clinc150      seed=43 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.3s)
+  tree clinc150      seed=44 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.2s)
+wrote /Users/jdonaldson/Projects/dyf/benchmarks/block_eigen_solver_checks_2026_12_13_results.json
+=== rerun of new build with Chebyshev-filtered solver (2026-12-13) ===
+build=new_block_solver dyf_rs file=/Users/jdonaldson/Projects/dyf-core/dyf-rs/python/dyf_rs/__init__.py
+
+== accuracy
+  acc ag_news       subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc mnist         subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc fashion_mnist subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc cmu_mocap     subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc tms_facs      subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc tms_droplet   subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc banking77     subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc clinc150      subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc sec10quant    subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+
+== speed
+  speed node fit_raw_pca d=384 bits=3: 2.1 ms
+  speed node fit_raw_pca d=384 bits=14: 3.2 ms
+  speed node fit_raw_pca d=768 bits=3: 4.7 ms
+  speed node fit_raw_pca d=768 bits=14: 13.0 ms
+  speed node fit_raw_pca d=1536 bits=3: 19.2 ms
+  speed node fit_raw_pca d=1536 bits=14: 74.1 ms
+  speed fit() sec10quant 229k x 768: 0.32 s
+  speed build_dyf_tree fashion_mnist: 0.4 s
+  speed build_dyf_tree ag_news: 3.2 s
+
+== tree
+  tree ag_news       seed=42 leaves= 5948 oracle=0.6719 louvain=0.2522 (4.7s)
+  tree ag_news       seed=43 leaves= 5948 oracle=0.6719 louvain=0.2522 (4.7s)
+  tree ag_news       seed=44 leaves= 5948 oracle=0.6719 louvain=0.2522 (6.0s)
+  tree mnist         seed=42 leaves= 3367 oracle=0.7258 louvain=0.5335 (0.8s)
+  tree mnist         seed=43 leaves= 3367 oracle=0.7258 louvain=0.5335 (0.7s)
+  tree mnist         seed=44 leaves= 3367 oracle=0.7258 louvain=0.5335 (0.7s)
+  tree fashion_mnist seed=42 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.6s)
+  tree fashion_mnist seed=43 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.6s)
+  tree fashion_mnist seed=44 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.6s)
+  tree cmu_mocap     seed=42 leaves= 3978 oracle=0.8923 louvain=0.1714 (1.3s)
+  tree cmu_mocap     seed=43 leaves= 3978 oracle=0.8923 louvain=0.1714 (1.3s)
+  tree cmu_mocap     seed=44 leaves= 3978 oracle=0.8923 louvain=0.1714 (1.2s)
+  tree tms_facs      seed=42 leaves= 4167 oracle=0.8238 louvain=0.5949 (1.1s)
+  tree tms_facs      seed=43 leaves= 4167 oracle=0.8238 louvain=0.5949 (1.0s)
+  tree tms_facs      seed=44 leaves= 4167 oracle=0.8238 louvain=0.5949 (1.0s)
+  tree tms_droplet   seed=42 leaves= 4584 oracle=0.7961 louvain=0.5483 (1.6s)
+  tree tms_droplet   seed=43 leaves= 4584 oracle=0.7961 louvain=0.5483 (1.6s)
+  tree tms_droplet   seed=44 leaves= 4584 oracle=0.7961 louvain=0.5483 (1.7s)
+  tree banking77     seed=42 leaves=  641 oracle=0.5032 louvain=0.1349 (0.5s)
+  tree banking77     seed=43 leaves=  641 oracle=0.5032 louvain=0.1349 (0.5s)
+  tree banking77     seed=44 leaves=  641 oracle=0.5032 louvain=0.1349 (0.5s)
+  tree clinc150      seed=42 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.0s)
+  tree clinc150      seed=43 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.1s)
+  tree clinc150      seed=44 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.1s)
+wrote /Users/jdonaldson/Projects/dyf/benchmarks/block_eigen_solver_checks_2026_12_13_results.json
+=== rerun of new build: ChFSI + bounded filter degree (2026-12-13) ===
+build=new_block_solver dyf_rs file=/Users/jdonaldson/Projects/dyf-core/dyf-rs/python/dyf_rs/__init__.py
+
+== accuracy
+  acc ag_news       subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc mnist         subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc fashion_mnist subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc cmu_mocap     subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc tms_facs      subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc tms_droplet   subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc banking77     subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc clinc150      subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc sec10quant    subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+
+== speed
+  speed node fit_raw_pca d=384 bits=3: 2.1 ms
+  speed node fit_raw_pca d=384 bits=14: 3.3 ms
+  speed node fit_raw_pca d=768 bits=3: 4.7 ms
+  speed node fit_raw_pca d=768 bits=14: 8.0 ms
+  speed node fit_raw_pca d=1536 bits=3: 17.2 ms
+  speed node fit_raw_pca d=1536 bits=14: 26.1 ms
+  speed fit() sec10quant 229k x 768: 0.30 s
+  speed build_dyf_tree fashion_mnist: 0.4 s
+  speed build_dyf_tree ag_news: 3.0 s
+
+== tree
+  tree ag_news       seed=42 leaves= 5948 oracle=0.6719 louvain=0.2522 (4.5s)
+  tree ag_news       seed=43 leaves= 5948 oracle=0.6719 louvain=0.2522 (4.6s)
+  tree ag_news       seed=44 leaves= 5948 oracle=0.6719 louvain=0.2522 (4.6s)
+  tree mnist         seed=42 leaves= 3367 oracle=0.7258 louvain=0.5335 (0.7s)
+  tree mnist         seed=43 leaves= 3367 oracle=0.7258 louvain=0.5335 (0.7s)
+  tree mnist         seed=44 leaves= 3367 oracle=0.7258 louvain=0.5335 (0.8s)
+  tree fashion_mnist seed=42 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.6s)
+  tree fashion_mnist seed=43 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.6s)
+  tree fashion_mnist seed=44 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.6s)
+  tree cmu_mocap     seed=42 leaves= 3980 oracle=0.8923 louvain=0.1728 (1.1s)
+  tree cmu_mocap     seed=43 leaves= 3980 oracle=0.8923 louvain=0.1728 (1.1s)
+  tree cmu_mocap     seed=44 leaves= 3980 oracle=0.8923 louvain=0.1728 (1.1s)
+  tree tms_facs      seed=42 leaves= 4162 oracle=0.8236 louvain=0.5950 (1.0s)
+  tree tms_facs      seed=43 leaves= 4162 oracle=0.8236 louvain=0.5950 (1.1s)
+  tree tms_facs      seed=44 leaves= 4162 oracle=0.8236 louvain=0.5950 (1.0s)
+  tree tms_droplet   seed=42 leaves= 4585 oracle=0.7961 louvain=0.5483 (1.6s)
+  tree tms_droplet   seed=43 leaves= 4585 oracle=0.7961 louvain=0.5483 (1.7s)
+  tree tms_droplet   seed=44 leaves= 4585 oracle=0.7961 louvain=0.5483 (1.8s)
+  tree banking77     seed=42 leaves=  641 oracle=0.5032 louvain=0.1349 (0.5s)
+  tree banking77     seed=43 leaves=  641 oracle=0.5032 louvain=0.1349 (0.5s)
+  tree banking77     seed=44 leaves=  641 oracle=0.5032 louvain=0.1349 (0.5s)
+  tree clinc150      seed=42 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.1s)
+  tree clinc150      seed=43 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.0s)
+  tree clinc150      seed=44 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.1s)
+wrote /Users/jdonaldson/Projects/dyf/benchmarks/block_eigen_solver_checks_2026_12_13_results.json
+=== rerun of new build: oversample clamp(k,4,8) (2026-12-13) ===
+build=new_block_solver dyf_rs file=/Users/jdonaldson/Projects/dyf-core/dyf-rs/python/dyf_rs/__init__.py
+
+== accuracy
+  acc ag_news       subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc mnist         subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc fashion_mnist subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc cmu_mocap     subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc tms_facs      subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc tms_droplet   subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc banking77     subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc clinc150      subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc sec10quant    subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+
+== speed
+  speed node fit_raw_pca d=384 bits=3: 2.1 ms
+  speed node fit_raw_pca d=384 bits=14: 3.2 ms
+  speed node fit_raw_pca d=768 bits=3: 5.3 ms
+  speed node fit_raw_pca d=768 bits=14: 7.8 ms
+  speed node fit_raw_pca d=1536 bits=3: 22.1 ms
+  speed node fit_raw_pca d=1536 bits=14: 25.1 ms
+  speed fit() sec10quant 229k x 768: 0.30 s
+  speed build_dyf_tree fashion_mnist: 0.4 s
+  speed build_dyf_tree ag_news: 2.6 s
+
+== tree
+  tree ag_news       seed=42 leaves= 5948 oracle=0.6719 louvain=0.2522 (4.2s)
+  tree ag_news       seed=43 leaves= 5948 oracle=0.6719 louvain=0.2522 (4.3s)
+  tree ag_news       seed=44 leaves= 5948 oracle=0.6719 louvain=0.2522 (4.2s)
+  tree mnist         seed=42 leaves= 3364 oracle=0.7255 louvain=0.5493 (0.7s)
+  tree mnist         seed=43 leaves= 3364 oracle=0.7255 louvain=0.5493 (0.8s)
+  tree mnist         seed=44 leaves= 3364 oracle=0.7255 louvain=0.5493 (0.7s)
+  tree fashion_mnist seed=42 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.7s)
+  tree fashion_mnist seed=43 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.7s)
+  tree fashion_mnist seed=44 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.6s)
+  tree cmu_mocap     seed=42 leaves= 3980 oracle=0.8923 louvain=0.1728 (1.2s)
+  tree cmu_mocap     seed=43 leaves= 3980 oracle=0.8923 louvain=0.1728 (1.2s)
+  tree cmu_mocap     seed=44 leaves= 3980 oracle=0.8923 louvain=0.1728 (1.1s)
+  tree tms_facs      seed=42 leaves= 4167 oracle=0.8238 louvain=0.5949 (1.0s)
+  tree tms_facs      seed=43 leaves= 4167 oracle=0.8238 louvain=0.5949 (1.0s)
+  tree tms_facs      seed=44 leaves= 4167 oracle=0.8238 louvain=0.5949 (1.0s)
+  tree tms_droplet   seed=42 leaves= 4585 oracle=0.7961 louvain=0.5489 (1.5s)
+  tree tms_droplet   seed=43 leaves= 4585 oracle=0.7961 louvain=0.5489 (1.5s)
+  tree tms_droplet   seed=44 leaves= 4585 oracle=0.7961 louvain=0.5489 (1.7s)
+  tree banking77     seed=42 leaves=  641 oracle=0.5032 louvain=0.1349 (0.5s)
+  tree banking77     seed=43 leaves=  641 oracle=0.5032 louvain=0.1349 (0.5s)
+  tree banking77     seed=44 leaves=  641 oracle=0.5032 louvain=0.1349 (0.5s)
+  tree clinc150      seed=42 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.1s)
+  tree clinc150      seed=43 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.1s)
+  tree clinc150      seed=44 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.0s)
+wrote /Users/jdonaldson/Projects/dyf/benchmarks/block_eigen_solver_checks_2026_12_13_results.json
+=== speed rerun after single-chunk scatter fast path (2026-12-13) ===
+build=new_block_solver dyf_rs file=/Users/jdonaldson/Projects/dyf-core/dyf-rs/python/dyf_rs/__init__.py
+
+== speed
+  speed node fit_raw_pca d=384 bits=3: 1.8 ms
+  speed node fit_raw_pca d=384 bits=14: 3.0 ms
+  speed node fit_raw_pca d=768 bits=3: 5.0 ms
+  speed node fit_raw_pca d=768 bits=14: 7.6 ms
+  speed node fit_raw_pca d=1536 bits=3: 15.6 ms
+  speed node fit_raw_pca d=1536 bits=14: 22.6 ms
+  speed fit() sec10quant 229k x 768: 0.30 s
+  speed build_dyf_tree fashion_mnist: 0.5 s
+  speed build_dyf_tree ag_news: 2.8 s
+wrote /Users/jdonaldson/Projects/dyf/benchmarks/block_eigen_solver_checks_2026_12_13_results.json
+=== final build (single-chunk scatter fast path): accuracy + tree (2026-12-13) ===
+build=new_block_solver dyf_rs file=/Users/jdonaldson/Projects/dyf-core/dyf-rs/python/dyf_rs/__init__.py
+
+== accuracy
+  acc ag_news       subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc mnist         subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc fashion_mnist subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc cmu_mocap     subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc tms_facs      subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc tms_droplet   subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc banking77     subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc clinc150      subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+  acc sec10quant    subspace=1.0000 worst separated |cos|=1.0000 min |cos|=1.0000 pass=True
+
+== tree
+  tree ag_news       seed=42 leaves= 5948 oracle=0.6719 louvain=0.2522 (4.0s)
+  tree ag_news       seed=43 leaves= 5948 oracle=0.6719 louvain=0.2522 (4.1s)
+  tree ag_news       seed=44 leaves= 5948 oracle=0.6719 louvain=0.2522 (4.1s)
+  tree mnist         seed=42 leaves= 3364 oracle=0.7255 louvain=0.5493 (0.7s)
+  tree mnist         seed=43 leaves= 3364 oracle=0.7255 louvain=0.5493 (0.7s)
+  tree mnist         seed=44 leaves= 3364 oracle=0.7255 louvain=0.5493 (0.7s)
+  tree fashion_mnist seed=42 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.6s)
+  tree fashion_mnist seed=43 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.6s)
+  tree fashion_mnist seed=44 leaves= 2582 oracle=0.6336 louvain=0.4560 (0.6s)
+  tree cmu_mocap     seed=42 leaves= 3980 oracle=0.8923 louvain=0.1728 (1.2s)
+  tree cmu_mocap     seed=43 leaves= 3980 oracle=0.8923 louvain=0.1728 (1.2s)
+  tree cmu_mocap     seed=44 leaves= 3980 oracle=0.8923 louvain=0.1728 (1.2s)
+  tree tms_facs      seed=42 leaves= 4167 oracle=0.8238 louvain=0.5949 (1.0s)
+  tree tms_facs      seed=43 leaves= 4167 oracle=0.8238 louvain=0.5949 (1.0s)
+  tree tms_facs      seed=44 leaves= 4167 oracle=0.8238 louvain=0.5949 (1.0s)
+  tree tms_droplet   seed=42 leaves= 4585 oracle=0.7961 louvain=0.5489 (1.6s)
+  tree tms_droplet   seed=43 leaves= 4585 oracle=0.7961 louvain=0.5489 (1.6s)
+  tree tms_droplet   seed=44 leaves= 4585 oracle=0.7961 louvain=0.5489 (1.6s)
+  tree banking77     seed=42 leaves=  641 oracle=0.5032 louvain=0.1349 (0.5s)
+  tree banking77     seed=43 leaves=  641 oracle=0.5032 louvain=0.1349 (0.4s)
+  tree banking77     seed=44 leaves=  641 oracle=0.5032 louvain=0.1349 (0.4s)
+  tree clinc150      seed=42 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.0s)
+  tree clinc150      seed=43 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.0s)
+  tree clinc150      seed=44 leaves= 1773 oracle=0.6220 louvain=0.1916 (1.0s)
+wrote /Users/jdonaldson/Projects/dyf/benchmarks/block_eigen_solver_checks_2026_12_13_results.json
