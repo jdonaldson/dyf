@@ -71,7 +71,9 @@ one-off measurements.
 - [ ] `nprobe="auto"` is a no-op (issue 4). Needs margin quantiles stored at build time
       *and* a probe range wider than 1–5
 - [ ] `analyze_bridges`'s own `bridge_threshold=0.5` default — cross-repo, `dyf-core/dyf-rs`
-- [ ] `connection_threshold=0.3` in the same function — also absolute, never audited
+- [ ] `connection_threshold=0.3` in the same function — also absolute, never audited. No dyf
+      code reads the connections since 2026-12-14 (issue 19 removed the super-connector
+      centrality built on them); it remains in dyf-rs `analyze_bridges`
 - [x] `DenseSearchIndex` ranks by cosine and the Python surface never says so — Euclidean
       callers got recall@15 = 0.06 with no warning (issue 8). Documented; warns once when
       row norms vary (2026-10-01)
@@ -94,6 +96,14 @@ one-off measurements.
       community centroids, so any non-convex community Louvain found is flattened. Found
       2026-11-05 by measuring cut edges on a point kNN graph. Decision: document, keep the
       default — docstring, README, CHANGELOG (2026-11-05)
+- [x] **Super connectors, bridge-only anchors and `get_kmeans_init` shipped with unmeasured
+      performance claims, and none held** (issue 19). Removed 2026-12-14; `BridgeIndex` now
+      uses farthest-point anchors over all points. Its `evaluate_recall` capped recall at 0.9
+      (fixed, same issue)
+- [ ] **Three `DensityClassifier` diagnostics are degenerate by default** (issue 20):
+      isolation scores empty after `fit()`, `stage1_variance_explained` ≈ 1 by formula,
+      `recovery_depth` near-constant on text. `bridge_persistence`'s default is the fourth
+      (issue 15 addendum)
 
 **P2 — sweep the rest of the pattern (see the rule at the end of issue 5)**
 
@@ -382,6 +392,9 @@ as a percentile of the observed distribution, not as a constant.
 ---
 
 ## 6. Fixed bucket resolution made `find_super_connectors` inert below ~8k points — FIXED
+
+> **Superseded 2026-12-14:** `find_super_connectors` was removed altogether (issue 19). The
+> derived resolution below still serves bridge detection.
 
 **Instance C of issue 5, with corpus SIZE as the axis that does not transfer** rather than
 anisotropy. Found by probing what the *tests* were actually asserting, not by the audits.
@@ -923,6 +936,86 @@ items at its default `relative_threshold=0.8` (issue 5's class: a constant that 
 transfer across resolutions), so the probe had to fall back to a percentile of the persistence
 count. Both the cost and the default need a measurement before the method is relied on; until
 then it should not be called on >100k points.
+
+**Addendum 2026-12-14 (dyf-rs 0.13.0 code).** The saturation holds on text too: on 20k
+sec10quant paragraphs at 10 bits, `bridge_persistence(X, 0.8)` is > 0 for 100.00% of points and
+equals the maximum (10) for 99.4% (`benchmarks/density_classifier_diagnostics_check_2026_12_14.py`).
+The 0.8 is a ratio of the item's similarity to another bucket centroid over its similarity to
+its own, and on anisotropic text every ratio clears it — so sec10quant's lifecycle feature
+`bridge_frac` (`bridge_persistence > 0`) read 1.000 for every fit of every arm. The cost grows
+with occupied buckets, not only with bits: on the same 24k-point subsamples at 10 bits, the
+mean-split fit (~960 occupied buckets) took 329–334 s per call against 23–29 s for the shipped
+fit (132–169 buckets) (`benchmarks/density_classifier_consumer_scores_probe_2026_12_13_run.log`).
+
+---
+
+## 19. Bridge-derived selection shipped with performance claims that were never measured — FIXED by removal (2026-12-14)
+
+**The generator.** An LSH "bridge" mechanism plus a docstring promising a gain, with no
+measurement against a null or an incumbent. Three instances, all in `rag.py`, all found when the
+first one broke CI after dyf-rs 0.13.0 changed bucket assignments:
+
+1. **`find_super_connectors`** ("10x better coverage efficiency than random anchors"). On a
+   fixture with 50 planted bridges between five clusters it found none, on any of eight seeds,
+   with dyf-rs 0.12.0 or 0.13.0. At the derived resolution LSH buckets merge clusters, so "low
+   similarity to own bucket centroid" flags members of merged buckets (planted bridges 0.72 vs
+   others 0.71); local centrality used an absolute 0.3 cosine and effectively counted facets.
+   As `BridgeIndex` seeds it failed a pre-registered rule (+0.009 recall@10 vs no seeds on
+   banking77, −0.082 on sec10quant, none found on ag_news), and shipped `BridgeIndex` scored
+   below 200 random anchors on ag_news and sec10quant
+   (`benchmarks/super_connector_seed_value_2026_12_14.py`). The CI test that exposed it asserted
+   a non-empty result on isotropic noise, which was a coin flip on either build.
+2. **Bridge-only anchor candidates in `BridgeIndex`.** Farthest-point sampling over all points
+   beat them on all three corpora at about the same number of points scanned (~1,400 per
+   query): 0.956 → 0.979, 0.860 → 0.918, 0.834 → 0.945.
+3. **`get_kmeans_init`** ("+1% recall over k-means++", "17–24% fewer bucket probes"). At a
+   matched budget of 500 points scanned per query its IVF recall@10 was −0.003 / +0.010 /
+   −0.007 against k-means++, and random starts matched k-means++
+   (`benchmarks/kmeans_init_matched_budget_2026_12_14.py`). Its lead at equal *probe* count
+   came from uneven lists scanning ~25% more points.
+
+**A fourth defect in the measuring stick.** `BridgeIndex.evaluate_recall` excluded the query
+point from the ground truth but not from the index's answer, capping recall at (k−1)/k; every
+well-tuned preset read exactly 0.900. Fixed, with a test that an exhaustive index scores 1.0.
+Every `BridgeIndex` recall recorded before 2026-12-14 is understated (comparisons between arms
+are not affected).
+
+**Rule this adds.** Compare ANN variants at a matched number of points scanned, never at a
+matched probe or anchor count — the k-means init looked like a win only at matched probes.
+
+Resolution: removed `find_super_connectors`, `SuperConnectorResult`,
+`BridgeIndex.get_super_connectors`, `get_kmeans_init`; `select_orthogonal_anchors` defaults to
+no seeds and all points (bridges opt-in). Same sweep fixed three orphan docstring numbers
+(`BridgeIndex` tuning table, `ontology.py` ×2) and `dense_search`'s "~100x" (its own figures
+give ~6x). Commits `3a6bdd3`, `805ce8c`, `288057f`, `f711105`.
+
+---
+
+## 20. Three `DensityClassifier` diagnostics are degenerate by default — OPEN (2026-12-14)
+
+Measured on 20k sec10quant paragraph embeddings, Rust classifier, 10 bits, dyf-rs 0.13.0 code
+(`benchmarks/density_classifier_diagnostics_check_2026_12_14.py`):
+
+1. **`get_isolation_scores()` is empty after `fit()`** (length 0 of 20,000;
+   `has_isolation_scores()` False) because `skip_isolation` defaults to true. Nothing warns; a
+   consumer that takes a percentile of the result crashes (sec10quant's lifecycle script did).
+   Fix: raise or warn when isolation scores are requested but were skipped.
+2. **`stage1_variance_explained` reads 0.99997 for any data.** dyf-core divides the sum of the
+   top-k eigenvalues by the same sum plus 0.001, not by the trace. The top 10 directions of the
+   centred data explain 0.417 of the variance on this sample. Fix: divide by the trace of the
+   scatter matrix (dyf-core, `density_classifier.rs`).
+3. **`recovery_depth` from `multi_resolution_analysis(dense_threshold=10)` is near-constant:**
+   96.5% of points 0, the rest 1. Across three 80% subsamples it agreed at rank correlation
+   0.10 for `fit()` (0.64 with `fit_centered_pca`;
+   `benchmarks/density_classifier_consumer_scores_probe_2026_12_13.py`), so as a per-point
+   feature it is mostly noise at this setting.
+
+`bridge_persistence`'s default threshold is the same kind of defect; see the issue 15 addendum.
+
+**Downstream, not dyf defects (sec10quant):** `data/filing_embeddings.npz` (229,243 rows) does
+not align with `filing_paragraphs.parquet` (234,527 rows, rewritten later), so every
+ticker/quarter join on those embeddings is invalid until a re-embed (~97 min); and the
+lifecycle script's length assertion fails for the same reason.
 
 ---
 
