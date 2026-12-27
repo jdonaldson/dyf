@@ -1,0 +1,52 @@
+scored SXPS-f0
+scored SXPS-f1
+scored SXPS-f2
+scored SXPS-f3
+scored XPSX-f0
+scored XPSX-f1
+scored XPSX-f2
+scored XPSX-f3
+scored PSXP-f0
+scored PSXP-f1
+scored PSXP-f2
+scored PSXP-f3
+
+== frozen settings (registered): lm loss 2.2943
+grow_nearest_2means    gain +0.0218 [+0.0189, +0.0249]  grow_nearest_2means
+grow_nearest_sign      gain +0.0223 [+0.0194, +0.0255]  grow_nearest_sign
+grow_planes_2means     gain +0.0136 [+0.0113, +0.0162]  grow_planes_2means
+grow_planes_sign       gain +0.0141 [+0.0118, +0.0167]  grow_planes_sign
+knn_recent             gain +0.0877 [+0.0828, +0.0927]  knn_recent
+knn_reservoir          gain +0.0287 [+0.0257, +0.0319]  knn_reservoir
+fixed                  gain +0.0214 [+0.0187, +0.0243]  fixed:9216
+moving                 gain +0.0298 [+0.0253, +0.0345]  moving:9216
+R1 candidate vs fixed          +0.0004 [-0.0001, +0.0009] samples [ 0.0004 -0.0008  0.0013  0.0007]
+R1 candidate vs moving         -0.0080 [-0.0098, -0.0062] samples [-0.0069 -0.0087 -0.009  -0.0074]
+   R1 FAIL
+R2 candidate vs knn_recent     -0.0659 [-0.0704, -0.0618] samples [-0.0656 -0.0605 -0.0745 -0.0632]
+R2 candidate vs knn_reservoir  -0.0069 [-0.0075, -0.0063] samples [-0.0057 -0.0073 -0.0075 -0.007 ]
+   R2 FAIL
+R3 nearest over planes   +0.0082 [+0.0076, +0.0088] samples [0.0078 0.0078 0.0083 0.0088] counts
+R3 2-means over sign     -0.0005 [-0.0006, -0.0004] samples [-0.0004 -0.0009 -0.0001 -0.0006] does not count
+R3 interaction           -0.0000 [-0.0002, +0.0002] samples [ 0.0002 -0.0003 -0.0005  0.0004] does not count
+
+== online weights (secondary): lm loss 2.2943
+grow_nearest_2means    gain +0.0284 [+0.0250, +0.0321]  grow_nearest_2means
+grow_nearest_sign      gain +0.0290 [+0.0256, +0.0327]  grow_nearest_sign
+grow_planes_2means     gain +0.0193 [+0.0168, +0.0221]  grow_planes_2means
+grow_planes_sign       gain +0.0198 [+0.0172, +0.0226]  grow_planes_sign
+knn_recent             gain +0.0923 [+0.0866, +0.0986]  knn_recent
+knn_reservoir          gain +0.0352 [+0.0316, +0.0389]  knn_reservoir
+fixed                  gain +0.0270 [+0.0239, +0.0303]  fixed:9216
+moving                 gain +0.0374 [+0.0335, +0.0416]  moving:9216
+R1 candidate vs fixed          +0.0014 [+0.0008, +0.0021] samples [ 0.0016 -0.0001  0.0024  0.0018]
+R1 candidate vs moving         -0.0089 [-0.0098, -0.0081] samples [-0.0078 -0.0101 -0.0098 -0.0082]
+   R1 FAIL
+R2 candidate vs knn_recent     -0.0639 [-0.0700, -0.0584] samples [-0.0638 -0.056  -0.0754 -0.0604]
+R2 candidate vs knn_reservoir  -0.0068 [-0.0080, -0.0057] samples [-0.0051 -0.0066 -0.0087 -0.0066]
+   R2 FAIL
+R3 nearest over planes   +0.0092 [+0.0082, +0.0102] samples [0.0088 0.0087 0.0094 0.0097] counts
+R3 2-means over sign     -0.0005 [-0.0007, -0.0004] samples [-0.0003 -0.001  -0.0001 -0.0008] does not count
+R3 interaction           -0.0001 [-0.0004, +0.0001] samples [-0.0001 -0.0003 -0.0004  0.0002] does not count
+
+peak MB: {'grow_nearest_2means': 19.1, 'grow_nearest_sign': 19.1, 'grow_planes_2means': 18.7, 'grow_planes_sign': 19.3, 'knn_recent': 19.7, 'knn_reservoir': 19.7, 'fixed': 18.9, 'moving': 18.9}

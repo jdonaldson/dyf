@@ -1,0 +1,53 @@
+{
+ "keep": 64,
+ "arms": {
+  "grow_nearest_2means": {
+   "run": "grow_nearest_2means",
+   "lam": 0.02,
+   "k": 0,
+   "dev_gain": 0.023125479969548668
+  },
+  "grow_nearest_sign": {
+   "run": "grow_nearest_sign",
+   "lam": 0.02,
+   "k": 0,
+   "dev_gain": 0.0235403845605098
+  },
+  "grow_planes_2means": {
+   "run": "grow_planes_2means",
+   "lam": 0.02,
+   "k": 64,
+   "dev_gain": 0.012896585879224307
+  },
+  "grow_planes_sign": {
+   "run": "grow_planes_sign",
+   "lam": 0.02,
+   "k": 16,
+   "dev_gain": 0.014005098805841347
+  },
+  "knn_recent": {
+   "run": "knn_recent",
+   "lam": 0.1,
+   "k": 0,
+   "dev_gain": 0.1121223783094551
+  },
+  "knn_reservoir": {
+   "run": "knn_reservoir",
+   "lam": 0.05,
+   "k": 0,
+   "dev_gain": 0.06699462696083994
+  },
+  "fixed": {
+   "run": "fixed:34816",
+   "lam": 0.02,
+   "k": 0,
+   "dev_gain": 0.023664821996776584
+  },
+  "moving": {
+   "run": "moving:34816",
+   "lam": 0.05,
+   "k": 4,
+   "dev_gain": 0.035863384637673634
+  }
+ }
+}
