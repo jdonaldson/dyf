@@ -10,6 +10,7 @@ for doc, rec in [
     ("matched-memory-growth-rerun-preregistration.md", "matched-memory-preregistration.sha256"),
     ("tree-trust-gate-for-knn-preregistration.md", "tree-trust-gate-preregistration.sha256"),
     ("growing-adapter-routing-preregistration.md", "growing-adapter-preregistration.sha256"),
+    ("tree-curated-knn-memory-preregistration.md", "tree-curated-knn-memory-preregistration.sha256"),
 ]:
     s = (F / doc).read_text()
     want = (F / rec).read_text().split()[0]
