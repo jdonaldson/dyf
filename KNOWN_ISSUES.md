@@ -991,7 +991,7 @@ give ~6x). Commits `3a6bdd3`, `805ce8c`, `288057f`, `f711105`.
 
 ---
 
-## 20. Three `DensityClassifier` diagnostics are degenerate by default — OPEN (2026-12-14)
+## 20. Three `DensityClassifier` diagnostics are degenerate by default — 1 AND 2 FIXED in dyf-rs 0.14.0, 3 OPEN (2026-12-28)
 
 Measured on 20k sec10quant paragraph embeddings, Rust classifier, 10 bits, dyf-rs 0.13.0 code
 (`benchmarks/density_classifier_diagnostics_check_2026_12_14.py`):
@@ -999,11 +999,14 @@ Measured on 20k sec10quant paragraph embeddings, Rust classifier, 10 bits, dyf-r
 1. **`get_isolation_scores()` is empty after `fit()`** (length 0 of 20,000;
    `has_isolation_scores()` False) because `skip_isolation` defaults to true. Nothing warns; a
    consumer that takes a percentile of the result crashes (sec10quant's lifecycle script did).
-   Fix: raise or warn when isolation scores are requested but were skipped.
+   **Fixed in dyf-rs 0.14.0**: `get_isolation_scores()` and `get_stability_scores()` raise
+   `ValueError` when the scores were not computed, and say how to compute them.
 2. **`stage1_variance_explained` reads 0.99997 for any data.** dyf-core divides the sum of the
    top-k eigenvalues by the same sum plus 0.001, not by the trace. The top 10 directions of the
-   centred data explain 0.417 of the variance on this sample. Fix: divide by the trace of the
-   scatter matrix (dyf-core, `density_classifier.rs`).
+   centred data explain 0.417 of the variance on this sample. **Fixed in dyf-rs
+   0.14.0**: divided by the trace of the scatter matrix. After `fit()` it describes the stage-1
+   bucket centroids, not the points (0.670 on this sample); after `fit_raw_pca` or
+   `fit_centered_pca`, the points (0.417).
 3. **`recovery_depth` from `multi_resolution_analysis(dense_threshold=10)` is near-constant:**
    96.5% of points 0, the rest 1. Across three 80% subsamples it agreed at rank correlation
    0.10 for `fit()` (0.64 with `fit_centered_pca`;

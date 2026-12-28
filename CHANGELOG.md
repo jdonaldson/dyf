@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.19.0 — 2026-12-28
+
+Requires dyf-rs 0.14.0.
+
+### Changed
+
+**Faster tree builds.** For a node with at most half as many points as dimensions, dyf-rs takes the
+PCA from the n × n matrix of the node's points instead of the d × d covariance. `build_dyf_tree` on
+229,243 × 768 filing embeddings (4 levels, 4 bits, leaf 10) went from 4.6 s to 2.9 s. With
+`DenseSearch`'s defaults the median over five datasets was 1.65× (1.01× to 2.27×); with the indexing
+commands' defaults, 1.21× (1.00× to 1.60×). Low-dimensional data and trees with few small nodes gain
+nothing. Recall moved by at most 0.0001, but trees are not bit-identical to those from dyf-rs 0.13.0:
+a point within rounding of a cut can land on the other side
+(`benchmarks/small_node_pca_at_real_caller_settings_test_2026_12_28.py`).
+
+**Breaking: `DensityClassifier.get_isolation_scores()` and `get_stability_scores()` raise
+`ValueError` when the scores were not computed.** They returned an empty array, which callers took
+for a result. Isolation is off by default: call `compute_isolation(embeddings)` first, or check
+`has_isolation_scores()`. Stability needs `num_stability_seeds > 1`.
+
+### Fixed
+
+**`stage1_variance_explained` is the share of the total variance.** It divided the kept eigenvalues
+by themselves and read about 1.0 for any data (`KNOWN_ISSUES.md` #20). After `fit()` it describes
+the bucket centroids, not the points; after `fit_raw_pca` or `fit_centered_pca`, the points.
+
 ## 0.18.0 — 2026-12-14
 
 ### Removed

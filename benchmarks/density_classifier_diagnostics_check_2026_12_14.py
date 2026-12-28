@@ -20,8 +20,11 @@ X /= np.linalg.norm(X, axis=1, keepdims=True)
 
 clf = DensityClassifier(embedding_dim=X.shape[1], num_bits=10, seed=0)
 clf.fit(X)
-iso = np.asarray(clf.get_isolation_scores())
-print(f"1. isolation scores after fit(): len {len(iso)} of {len(X)}; has_isolation_scores={clf.has_isolation_scores()}")
+try:  # dyf-rs <= 0.13.0 returned an empty array here; 0.14.0 raises instead
+    got = f"len {len(clf.get_isolation_scores())} of {len(X)}"
+except ValueError as e:
+    got = f"raises ValueError: {e}"
+print(f"1. isolation scores after fit(): {got}; has_isolation_scores={clf.has_isolation_scores()}")
 
 stats = clf.report()
 s1 = stats.stage1_variance_explained

@@ -108,14 +108,17 @@ class TestDensityClassifier:
     def test_isolation_scores_are_absent_by_default(self, sample_embeddings):
         """Isolation is ~98% of fit and a pure diagnostic, so it is off by default.
 
-        Absent means *empty*, not a vector of zeros: a placeholder cannot be told apart
+        Absent means *no scores*, not a vector of zeros: a placeholder cannot be told apart
         from a measurement by any caller.
         """
         classifier = DensityClassifier(embedding_dim=64, num_bits=8)
         classifier.fit(sample_embeddings)
 
         assert not classifier.has_isolation_scores()
-        assert len(classifier.get_isolation_scores()) == 0
+        # Since dyf-rs 0.14.0 asking for them raises; an empty array was read as a result
+        # downstream (sec10quant crashed on np.percentile of it; KNOWN_ISSUES #20).
+        with pytest.raises(ValueError, match="compute_isolation"):
+            classifier.get_isolation_scores()
         assert classifier.report().mean_isolation_score is None
 
     def test_get_isolation_scores_after_computing_them(self, sample_embeddings):
@@ -157,7 +160,8 @@ class TestDensityClassifier:
         classifier.fit(sample_embeddings)
 
         assert not classifier.has_stability_scores()
-        assert len(classifier.get_stability_scores()) == 0
+        with pytest.raises(ValueError, match="num_stability_seeds"):
+            classifier.get_stability_scores()
         assert classifier.report().mean_stability_score is None
 
     def test_clustered_data_has_larger_buckets(self, clustered_embeddings, sample_embeddings):
