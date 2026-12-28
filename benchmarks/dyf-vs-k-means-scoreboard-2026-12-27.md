@@ -254,7 +254,7 @@ rules were written for 64. Mean of two seeds:
   of two-level's speed).
 - **Not covered by a rule: hierarchical groups of 64 with two-level centres** had the lowest mean search time at every size. Over
   flat at 627,409 it was 1.19x (seed 0) and 1.38x (seed 1), and those groups built in 8.8 s. Two-level centres were tried only
-  on flat and one-round hierarchical groups. Needs its own test.
+  on flat and one-round hierarchical groups. Tested since; see "Two-level search" below.
 - Hierarchical builds end with more groups than flat: 8% more at 256 points per group, 17% more at 64. Groups larger than 256 were
   not offered and might suit flat k-means at the largest size.
 - dyf's cuts do not depend on the seed, so its two runs differ only in timing. More passes would not help flat k-means: 12 instead of
@@ -366,6 +366,101 @@ the n x n matrix of products between points instead of the d x d covariance; lar
   They were 1 of 1,250 sampled nodes in real data.
 - Not tested: Linux, Windows, other BLAS libraries.
 
+## Hash splits for k-means, and cuts informed by k-means
+
+Cold-read, corrected; the confirmation on fresh sets was added afterwards and is not cold-read. One thread. The hash is a tree of cuts,
+each at the average, planned on at most 32,768 sampled points. Rules were fixed before the runs. k-means' first split had been timed and a
+check of region sizes had run by then.
+
+**Do the shapes k-means finds make a better hash? Yes, modestly.** Share of a held-out query's true 10 nearest points in its own region:
+
+| how the regions are made | first test, 8 sets | confirmation, 7 other sets |
+|---|---|---|
+| k-means regions | .764 | .722 |
+| Cuts from 2-means, best of 4 starts on 4,096 points per node | | .596 |
+| Cuts from 2-means on k-means centres, one start | .655 | |
+| Main direction, spread inside k-means groups shrunk | .651 | |
+| Main direction of the k-means centres | .645 | |
+| Main direction of the points (dyf's cut) | .635 | .569 |
+| Random directions | .337 | |
+
+- **First test: FAIL** for all three informed cuts (needed .02 on 6 of 8 sets; the best had 3). The cold reader showed the 2-means arm was weak:
+  with several starts it passed on the same sets. Shrinking within-group spread lost to dyf's cut on 4 of 8 sets.
+- **Confirmation, one frozen variant: FAIL, narrowly.** Better than dyf's cut on 7/7 sets, mean +.027, but by .02 on only 4 (needed 5). It
+  took about 5 times as long as dyf's cuts to plan and place.
+- **k-means' own regions keep far more**: +.129 and +.153 over dyf's cuts. Uneven regions explain little of it: dyf's are about as uneven,
+  and k-means with 1.25 times as many, so smaller, regions still gained +.142 on the seven sets.
+- Untested guess at why: a tree places a point with log2(R) yes/no decisions and one wrong turn is final, while k-means compares all R
+  centres. Greedy planning and forcing each cut to the average may matter too.
+
+**Do hashes help split up k-means? Not at the top level.** The hash makes 128 regions, sampled k-means runs inside each down to about 256
+points, then one repair round. Against hierarchical k-means with one round, arXiv (627,409) and sec10quant filings (228,243), seeds 4 and 5:
+
+| top split | build time over hierarchical | search time over hierarchical at 95% |
+|---|---|---|
+| Main-direction cuts | .99 to 1.03 | 1.04 to 1.16 |
+| Cuts from 2-means on k-means centres, one start | 1.09 to 1.13 | 1.02 to 1.28 |
+| Random cuts | .93 to 1.05 | 1.74 to 2.10 |
+
+- **Failed**: needed a build at least 10% faster and search within 5%, on both datasets and seeds. Better 2-means cuts plan more slowly, and in
+  the reader's check they did not rescue it.
+- On arXiv the build half was close to impossible: the first split is .22 s of a 1.9 s build, about 11%. On the filings it is about 20%.
+
+## Two-level search, recall misses, and reading a bucket from one end
+
+Each main test was cold-read and is corrected here; the move-or-copy check came out of a cold read and was not itself reviewed.
+Hierarchical k-means groups throughout, one query at a time. arXiv has 627,409 points, sec10quant filings 228,243, Wikipedia 199,000.
+
+**Does two-level search pay? Yes, by about 1.2 to 1.35x at 95% recall on arXiv and filings. Not on Wikipedia.** The query is compared with
+"super-centres" (k-means over the group centres), then only with the centres under the nearest few. Rule: at least 1.2x at 95% recall on arXiv
+and filings, seeds 6 and 7.
+
+| data | 90% | 95% | 98% | 95%, no fitted curve | first version, 95% (superseded) |
+|---|---|---|---|---|---|
+| arXiv | 1.39x, 1.43x | 1.35x, 1.33x | 1.30x, 1.24x | 1.23x, 1.18x | 1.42x, 1.52x |
+| Filings | 1.50x, 1.45x | 1.27x, 1.22x | 1.00x, 1.03x | 1.24x, 1.23x | 1.51x, 1.32x |
+| Wikipedia (not judged) | 1.10x, 1.12x | 1.04x, 1.03x | .97x, .99x | 1.01x, 1.03x | 1.19x, 1.21x |
+
+- **PASS as written, with a thin margin.** Read by straight lines between timed settings, one arXiv run is 1.18x. Only medians were saved, so there are
+  no error bars, and the two seeds share their points and 1,000 queries: this is closer to two datasets measured twice than to four replications.
+- **The first version overstated the gain.** Its baseline compared the query with centres one at a time in a loop; one BLAS matrix product is 2 to
+  4 times faster. Both arms now use it. Points inside groups are still read by a loop in both; at groups of 256 and up BLAS may be a few percent faster,
+  which would help one-level search slightly.
+- The gain includes the smaller groups that two levels make affordable (about 64 points against about 128), not only the lookup. Smaller groups build more
+  slowly: 4.0 s against 2.5 s on arXiv, 2.0 s against 1.5 s on filings. 64 was the smallest size offered.
+- **Effect on earlier timings here:** the hash-code, bucket and skipping tests ranked centres with the same slow loop in both arms. Those methods save
+  points, not centres, so the loop probably understated their gains. Not remeasured.
+
+**What do missed true neighbours share?** Groups of about 64, two-level search at 95% recall, 5,000 queries on each of arXiv and filings.
+
+- **They sit in sparse places, near an edge, and in hard queries.** Density alone predicts a miss with AUC .777 (filings) and .709 (arXiv), about as
+  well as the gap to the second-nearest centre (.773, .725). The hardest 10% of queries hold 71% and 60% of misses; about 40% would be expected by chance.
+- **dyf's tree adds nothing**: +.000 and +.002 AUC over the gap. The rule "dyf's signals add something" PASSED as written (+.040, +.042), but
+  the name misleads: the gain is from density and group shape, which come from the k-means groups.
+- How the query scores against the centres is the strongest signal (+.078, +.102 over the gap). As computed it needs every centre ranked.
+- **About 20% of misses are points that were not in their nearest group**, against 6 to 7% of all true neighbours, because one repair round
+  leaves k-means unfinished.
+
+**Copy edge points into a second group, or move points to the right one? Move first.** "Copying pays" PASSED as written (26 to 29% of misses recovered against
+14 to 17% from reading more groups, at equal points), but over half of that came from misplaced points. Comparisons needed, centres included:
+
+| step | arXiv, 95% / 97% recall | filings, 95% / 97% recall |
+|---|---|---|
+| One exact k-means pass, against none | .93 / .93 | .93 / .95 |
+| Then copying the 20% with the smallest gap, against not copying | .97 / .99 | .95 / .94 |
+| Then copying them to a group chosen as in Google's SOAR | .94 / .95 | .92 / .91 |
+
+- After three passes SOAR-style copying still saves 5 to 8%, for 20% more stored vectors. Counts, not time; the pass's build cost was not timed.
+
+**Can a bucket be read from the end facing the query? The pattern is real; no speedup has been shown.** Exploratory, no rule.
+
+- Along a group's own main axis, 48 to 49% of true neighbours are in the first quarter from the query's end (25% by chance); with three axes, 73 to 76%.
+- Reading the same fraction of every group loses to smaller groups. One budget per query across all groups reads fewer points at 95% recall than whole groups of
+  about 64: main axis .58x (filings) and .72x (arXiv), best of three axes .54x and .58x, a three-number sketch per point .28x and .40x.
+- **Those counts leave out comparing the query with the axes**, which costs more than it saves if done for every group. Done only for nearby groups, total
+  products fall 4 to 11% on filings, and whole groups of about 128 need fewer still while every centre is ranked. A rough timing showed no meaningful gain.
+- Untested, and the best chance for it: together with two-level search, or with vectors on disk, where fetching points is the cost.
+
 ## Default changes tested
 
 - Average cut at 3 bits: fail. Nothing got meaningfully worse, but no set gained the required .03.
@@ -404,3 +499,10 @@ Scripts in this folder: `native_search_kmeans_comparison`, `native_search_averag
 - The committed scripts were formatted after their runs, with no change to the code. The hashes saved before each run match the as-run
   versions listed in `as-run-script-hashes-before-formatting-2026-12-28.sha256`. Exception: `one_bit_centred_default_test` was patched after
   its search and clustering runs (routing-work counter only).
+- `kmeans_informed_cuts_and_hash_split_kmeans_test_2026_12_28.py` and `two_means_cuts_confirmation_on_fresh_sets_2026_12_28.py` (results `~/.cache/dyf_kmeans_informed_cuts_2026_12_28/`)
+- `two_level_search_over_hierarchical_groups_test_2026_12_28.py` (superseded baseline; results `~/.cache/dyf_two_level_search_2026_12_28/`) and
+  `two_level_search_with_matrix_products_test_2026_12_28.py` (results `~/.cache/dyf_two_level_matrix_products_2026_12_28/`)
+- `why_true_neighbours_are_missed_test_2026_12_28.py` (results `~/.cache/dyf_recall_misses_2026_12_28/`) and
+  `move_points_or_copy_them_check_2026_12_28.py` (results `~/.cache/dyf_move_or_copy_points_2026_12_28/`)
+- `search_bucket_from_the_query_end_probe_2026_12_28.py` and `one_cutoff_across_buckets_from_the_query_end_probe_2026_12_28.py`
+  (results `~/.cache/dyf_bucket_from_query_end_2026_12_28/`)
