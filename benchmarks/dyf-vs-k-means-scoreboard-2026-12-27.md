@@ -551,6 +551,51 @@ picked by counted work, not by one timing, and up to 16 per arm were timed.
 - **Lead, one seed each, the reader's timing**: the exact pass with 10% copies and the quick chooser gave 1.15x on filings and 1.12x on arXiv. Its build would be about 2.6x and 4x.
 - Counted work leaves out a cost per group opened, so on arXiv it sent about 40% of the timed settings to size 32, which is slower there. All arms were affected alike.
 
+## Better starting centres for k-means
+
+Cold-read, corrected. Every split starts from randomly picked points. Rivals: k-means++ (the plain version, one candidate per step), and the middles of regions made by dyf-style
+cuts. Six builds per arm on arXiv and filings, all with about the same number of groups (nominal size 64). Search work at 95% recall is counted, not timed.
+
+| start, k-means rounds | work, arXiv | work, filings | build time, arXiv / filings |
+|---|---|---|---|
+| random, 12 (today) | 1 | 1 | 1 |
+| k-means++, 12 | .995 | .995 | 1.22x / 1.25x |
+| dyf-style cuts, 12 | .979 (6/6 builds) | .939 (6/6) | 1.51x / 1.67x |
+| random, 3 | 1.056 | 1.032 | .65x / .58x |
+| dyf-style cuts, 3 | 1.020 | .952 | 1.17x / 1.31x |
+
+- Rule "a better start pays", at least 3% less work on both: **FAIL**. Cuts pass on filings and miss on arXiv.
+- Rule "a quicker build", 3 rounds with at most 1% more work in at most 85% of the time: **FAIL**.
+- **Cuts had less work in all 12 builds, but on arXiv that mostly did not repeat.** On three fresh query sets the same cuts gave .997 there (.988 over all six sets, .975 to 1.001).
+  Filings repeated (.945). Treating the three query sets as the sample, neither gain at 95% is certain (arXiv within .026 of its value, filings within .073).
+- **The gain is mostly evenness.** Cut-based starts need slightly more groups for 95% recall, but each costs less to read: group sizes vary by .33 of their mean against .55 on filings,
+  .23 against .38 on arXiv.
+- **More cleanup is as good a use of the time** (the reader's runs, same seeds): random starts with two repair rounds do .970 on arXiv in 1.39x the time; with three, .946 on filings in 1.54x.
+- **The cuts were slower than needed.** With 64 sampled points per cut instead of 1,024 the reader got similar gains for 1.08x to 1.10x the build time (a later check: about 1% worse on arXiv). That choice was made on a
+  judged seed, so the next test uses fresh ones.
+- The first smoke run gave cuts 21% fewer groups than random at the same nominal size. Targets were then set so that counts match, before any judged run.
+
+### Even groups, for the same build time
+
+Cold-read, corrected. Fresh query sets, six builds per arm, matched group counts, two repair rounds. Each number is an arm's counted search work at 95% recall over what random starts
+reach in the same build time by doing more repair (1 is level, lower is better). Rule for each arm: at most .97 on average on both datasets, below 1 in at least 5 of 6 builds.
+
+| arm | arXiv | filings | rule |
+|---|---|---|---|
+| quick dyf-style cuts as starts | 1.008 | .971 (6/6 builds) | **FAIL** |
+| cuts into 8 regions, then random picks inside them | 1.011 | 1.014 | **FAIL** |
+| random starts and a penalty for crowded groups | 1.026 | .981 | **FAIL** |
+| cuts and penalty | 1.000 | .949 (6/6, .93 to .97) | **FAIL** |
+
+- **On arXiv nothing beat more repair on random starts**, and more even groups did not help: sizes varied by .15 of their mean instead of .37, with no change in work.
+- **On filings cuts and cuts plus penalty do help**, 3% to 5% for the same build time. Filings groups start out more uneven (.55). The gain is smaller at 98% recall.
+- Rule "evenness is enough", penalty within .01 of cuts: **FAIL** (.018, .011), **but the penalty was faulty**. It overcorrects, so group sizes swing from round to round. With the
+  correction damped, the reader's runs on the same seeds put it level with cuts on both datasets (.993 and 1.001 of their work). That needs fresh seeds. It still would not help arXiv.
+- **Hash buckets rarely stay together.** Buckets of about 8 points sit wholly in one k-means group 1.5% of the time on arXiv and 22% on filings. A point and its 7 true nearest
+  neighbours manage only 4.9% and 37%, so much of this is the data. Placing whole buckets of 8 raises the squared distance to centres by about 25%: too coarse for final
+  placement. Speeding up early rounds that way is untested.
+- The reader found that these are noisy at the .01 level: which super-centres are drawn moves one build by .4% (arXiv) and .85% (filings).
+
 ## Default changes tested
 
 - Average cut at 3 bits: fail. Nothing got meaningfully worse, but no set gained the required .03.
@@ -599,3 +644,5 @@ Scripts in this folder: `native_search_kmeans_comparison`, `native_search_averag
 - `read_more_groups_for_hard_queries_test_2026_12_28.py` (results `~/.cache/dyf_effort_per_query_2026_12_28/`)
 - `copy_bridge_points_timing_test_2026_12_28.py` (results `~/.cache/dyf_copy_bridge_points_timing_2026_12_28/`, with the reader's script)
 - `cheaper_bridge_copies_test_2026_12_28.py` (results `~/.cache/dyf_cheaper_bridge_copies_2026_12_28/`)
+- `kmeans_starting_centres_test_2026_12_28.py` (results `~/.cache/dyf_kmeans_starting_centres_2026_12_28/`)
+- `even_groups_for_the_same_build_time_test_2026_12_28.py` (results `~/.cache/dyf_even_groups_same_build_time_2026_12_28/`, with the reader's scripts)
