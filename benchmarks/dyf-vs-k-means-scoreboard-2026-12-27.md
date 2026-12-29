@@ -450,7 +450,7 @@ and filings, seeds 6 and 7.
 | Then copying the 20% with the smallest gap, against not copying | .97 / .99 | .95 / .94 |
 | Then copying them to a group chosen as in Google's SOAR | .94 / .95 | .92 / .91 |
 
-- After three passes SOAR-style copying still saves 5 to 8%, for 20% more stored vectors. Counts, not time; the pass's build cost was not timed.
+- After three passes SOAR-style copying still saves 5 to 8%, for 20% more stored vectors. Counts, not time; timed later in "Storing bridge points in two groups".
 
 **Can a bucket be read from the end facing the query? The pattern is real; no speedup has been shown.** Exploratory, no rule.
 
@@ -460,6 +460,72 @@ and filings, seeds 6 and 7.
 - **Those counts leave out comparing the query with the axes**, which costs more than it saves if done for every group. Done only for nearby groups, total
   products fall 4 to 11% on filings, and whole groups of about 128 need fewer still while every centre is ranked. A rough timing showed no meaningful gain.
 - Untested, and the best chance for it: together with two-level search, or with vectors on disk, where fetching points is the cost.
+
+## A reading budget for each query
+
+Cold-read, corrected. Hard queries hold most of the misses, so: read the best few groups, look at the scores so far, and set how many more to read for this
+query. The idea is known (learned early termination, Li et al. 2020). All arms use two-level search over the same groups of about 64 or 128 points. "Skip" is the
+skipping described above; "without density" leaves out the two signals that use group spread. A formula fitted on 3,000 training queries sets the budget.
+Two seeds, each with its own 2,000 timed queries, one thread.
+
+- Rule "effort pays", at least 1.1x over the faster of a fixed budget and skipping at 95% recall, in every run and both ways of reading: **FAIL** (1.03x to 1.13x).
+- Rule "density helps effort", at least 1.05x: **FAIL** (.93x to 1.02x).
+
+Average speedup of per-query effort over each rival (range over two seeds and two readings):
+
+| recall | data | over fixed budget | over skipping | over effort without density |
+|---|---|---|---|---|
+| 90% | arXiv | 1.06x (1.06 to 1.07) | 1.04x (1.02 to 1.06) | 1.01x (1.00 to 1.03) |
+| 90% | Filings | 1.13x (1.10 to 1.15) | .96x (.94 to .98) | 1.01x (1.00 to 1.01) |
+| 95% | arXiv | 1.13x (1.09 to 1.16) | 1.08x (1.03 to 1.12) | .98x (.93 to 1.02) |
+| 95% | Filings | 1.27x (1.20 to 1.30) | 1.08x (1.04 to 1.13) | .99x (.98 to 1.00) |
+| 98% | arXiv | 1.26x (1.19 to 1.32) | 1.21x (1.15 to 1.28) | 1.08x (1.02 to 1.19) |
+| 98% | Filings | 1.42x (1.37 to 1.47) | 1.18x (1.04 to 1.36) | .98x (.95 to 1.00) |
+
+- **It is better than skipping at 95% recall, but by about 8%, under the bar.** The rule was strict: an arm truly 1.1x faster would nearly always miss it in one of
+  eight readings. The average is also under 1.1x, so the FAIL is fair.
+- **The gain grows with recall.** At 98% it led in all eight readings, by about 1.2x. No rule was set for 98%, so that is a lead, not a result. At 90% there is none.
+- **Density adds nothing at 90% or 95%.** The gain at 98% on arXiv is absent on filings. The 10th best similarity so far probably carries the same information.
+- **Skipping still helps on top of two-level search**: 1.17x over a fixed budget on filings and 1.05x on arXiv, at 95%.
+- **Single readings are noisy.** Seed 1 was run twice and one ratio moved from 1.22x to 1.07x, mostly because different settings were picked. Ranges are not error bars.
+- The reader's intervals, from resampling queries, give 1.05x to 1.10x over the best rival at 95% for both sets together. They leave out setting choice, so are too narrow.
+- Costs not in the timings: 3,000 training queries with exact neighbours. About 12% of filings test queries have a near-identical point in the index.
+- Order: points read were counted first, on a third seed. After that and before any timing, skipping got more settings, and effort combined with skipping was
+  dropped. That drop was weakly founded: no gain was seen at 90 and 95%, but its settings could not reach 98% on arXiv, so it is untested there.
+- The boosted-tree rows in the saved counts are broken (they predicted up to 357,931 finds in a group; the most seen was 8) and say nothing about better models. The
+  oracle row is the best stopping point in the centre ranking, not a floor for methods that pass over groups.
+- Seed 1 was repeated because Spotlight re-indexing loaded the machine, decided before any time was seen. The repeats are what is shown; both versions FAIL. Seed 2
+  ran just after that load, with light status checks alongside; methods took turns, so a bias is unlikely.
+
+## Storing bridge points in two groups
+
+Cold-read, corrected. Follows the counts in "Copy edge points into a second group". The 20% of points most torn between two groups are also stored in a second one:
+the next nearest, or one where the point sits in a different direction from the centre (Google's SOAR). Two-level search, groups of about 64 or 128 points, three seeds
+with their own 3,000 timed queries, one thread. Dropping a point read twice is included in the time. "Before" is hierarchical k-means with one repair round in this
+benchmark's own search code, not dyf's shipped search.
+
+At 95% recall. The range treats the three seeds as the sample; the script's own intervals are narrower because they hold builds and settings fixed.
+
+| speedup | arXiv | Filings | rule |
+|---|---|---|---|
+| Extra k-means pass + different-direction copies, over before | 1.19x (1.10 to 1.27) | 1.21x (1.12 to 1.29) | at least 1.10x on average: **PASS** |
+| Those copies, over the extra pass alone | 1.10x (1.02 to 1.18) | 1.13x (1.07 to 1.20) | at least 1.05x on average: **PASS** |
+| Extra pass alone, over before | 1.08x (.94 to 1.25) | 1.06x (1.05 to 1.08) | none |
+| Nearest-group copies, over the extra pass alone | 1.06x (.99 to 1.13) | 1.08x (1.06 to 1.11) | none |
+| Different-direction over nearest-group copies | 1.04x (1.00 to 1.07) | 1.05x (1.00 to 1.10) | none |
+
+- **Bridge points are useful as a placement signal.** This is a k-means result: dyf's tree is not involved, and the method is Google's.
+- **The whole setup is the sturdier claim.** It holds under five ways of reading the curves and with any seed dropped. The copies' own gain on arXiv is thinner: 1.06x if only
+  the settings with groups of about 64 are kept.
+- **Part of the copies' gain is unfinished k-means.** About a fifth of the copied points were still nearer another centre. In the reader's rougher timings (good to about 4%),
+  two more passes and no copies gave 1.04x to 1.07x on filings and nothing on arXiv; copies after three passes still added about 1.03x, 1.12x and 1.11x on filings.
+- **At 98% recall** the setup is 1.22x faster on both (1.10 to 1.34 on arXiv, 1.06 to 1.40 on filings). No rule was set there. **90% on filings cannot be read**: one seed had no setting low enough.
+- **Costs**: 20% more stored vectors. On one core, choosing the copies takes about 52 s on arXiv and 9 s on filings, against 4 s and 2 s to build the groups and 9 s and 2 s for
+  the pass. No rule covered build time.
+- **Leads from the reader, one filings seed each**: looking only at the 128 centres nearest a point's own takes 1.2 s instead of 8.7 s and keeps most of the gain (1.08x against
+  1.10x); copying 10% keeps most of it (1.09x against 1.10x); groups of about 32 without copies are about 1.13x faster than groups of 64, and copies still help there.
+- "Points read" in the script's output leaves out centres and is a poor cross-check. Earlier counts with centres predicted 1.06x and 1.09x from the copies.
+- Limits: queries are held-out documents, not user queries. 12.6% of filings test queries have a near-identical point in the index. The design came from earlier tests on the same two datasets.
 
 ## Default changes tested
 
@@ -506,3 +572,5 @@ Scripts in this folder: `native_search_kmeans_comparison`, `native_search_averag
   `move_points_or_copy_them_check_2026_12_28.py` (results `~/.cache/dyf_move_or_copy_points_2026_12_28/`)
 - `search_bucket_from_the_query_end_probe_2026_12_28.py` and `one_cutoff_across_buckets_from_the_query_end_probe_2026_12_28.py`
   (results `~/.cache/dyf_bucket_from_query_end_2026_12_28/`)
+- `read_more_groups_for_hard_queries_test_2026_12_28.py` (results `~/.cache/dyf_effort_per_query_2026_12_28/`)
+- `copy_bridge_points_timing_test_2026_12_28.py` (results `~/.cache/dyf_copy_bridge_points_timing_2026_12_28/`, with the reader's script)
