@@ -527,6 +527,30 @@ At 95% recall. The range treats the three seeds as the sample; the script's own 
 - "Points read" in the script's output leaves out centres and is a poor cross-check. Earlier counts with centres predicted 1.06x and 1.09x from the copies.
 - Limits: queries are held-out documents, not user queries. 12.6% of filings test queries have a near-identical point in the index. The design came from earlier tests on the same two datasets.
 
+### A cheaper version: repair rounds, 10% copies, a quick chooser, smaller groups
+
+Cold-read, corrected. Same setup with new seeds and queries. Every arm could use target sizes of 32, 64 or 128 (32 and 64 average about 22 and 45 points on filings; 64 averages 55
+on arXiv). "Before" has one repair round. The recipe has three repair rounds instead of the exact pass, and copies 10% of points, chosen by looking at 128 centres. Settings were
+picked by counted work, not by one timing, and up to 16 per arm were timed.
+
+| at 95% recall | arXiv | Filings | rule |
+|---|---|---|---|
+| Recipe over before | 1.09x (1.03 to 1.16) | 1.08x (1.01 to 1.15) | at least 1.10x on both: **FAIL** |
+| Its copies, over three repair rounds alone | 1.03x (1.02 to 1.04) | 1.04x (1.02 to 1.07) | at least 1.05x on both: **FAIL** |
+| Build time against before, sizes 32 / 64 | 2.80x / 2.48x | 2.48x / 2.09x | at most 3x: **PASS** |
+| Three repair rounds over one, no copies | 1.06x (1.01 to 1.12) | 1.03x (.95 to 1.12) | none |
+| 20% copies over 10% | 1.02x (.97 to 1.07) | 1.00x (.95 to 1.05) | none |
+
+- **Under the bar, but not nothing.** The recipe beat "before" and the no-copy arm in all six runs. Dropping any seed leaves both FAILs in place.
+- **This does not overturn the test above.** Four things changed at once: the exact pass, the chooser, the share copied and the sizes on offer.
+- **On filings the baseline got faster**, mostly from smaller groups (1.19x, against 1.07x for the best recipe). **On arXiv the recipe got slower** and group size does not explain
+  it. Fewer copies, repair in place of the exact pass, the quick chooser and noise are all candidates; the split is unknown.
+- **Smaller groups are the cheapest gain on filings** (about 1.15x from 64 to 32, one seed, the reader's timing) and are slower on arXiv. The best size depends on the data.
+- **The quick chooser agrees less than first reported.** The smoke test's 98.6% used 20,000 points. On all of filings it picks the same second group for 87% of points.
+- About a fifth of the copied points were still nearer another centre, so part of the copies' gain is again unfinished k-means.
+- **Lead, one seed each, the reader's timing**: the exact pass with 10% copies and the quick chooser gave 1.15x on filings and 1.12x on arXiv. Its build would be about 2.6x and 4x.
+- Counted work leaves out a cost per group opened, so on arXiv it sent about 40% of the timed settings to size 32, which is slower there. All arms were affected alike.
+
 ## Default changes tested
 
 - Average cut at 3 bits: fail. Nothing got meaningfully worse, but no set gained the required .03.
@@ -574,3 +598,4 @@ Scripts in this folder: `native_search_kmeans_comparison`, `native_search_averag
   (results `~/.cache/dyf_bucket_from_query_end_2026_12_28/`)
 - `read_more_groups_for_hard_queries_test_2026_12_28.py` (results `~/.cache/dyf_effort_per_query_2026_12_28/`)
 - `copy_bridge_points_timing_test_2026_12_28.py` (results `~/.cache/dyf_copy_bridge_points_timing_2026_12_28/`, with the reader's script)
+- `cheaper_bridge_copies_test_2026_12_28.py` (results `~/.cache/dyf_cheaper_bridge_copies_2026_12_28/`)
