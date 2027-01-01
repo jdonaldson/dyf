@@ -18,9 +18,10 @@ the threshold to their own representative.
 | 218,057 phone-talk lines, 0.99 | 169,377 | 136,138 | 20.1% → 0.0% |
 | 200,000 arXiv abstracts, 0.99 | 199,989 | 199,989 | 0.0% → 0.0% |
 
-It takes about three times as long on the filings (10 s against 3 s), a third longer on phone talk, and no longer on arXiv;
-extra memory falls from 3.0 to 2.1 times the input. Well below 0.95 it is much slower (23 s against 1.4 s at
-0.85 on phone talk) and still misses some pairs, fewer than before. A warning is logged if merging has to
+On 12 cores the filings take 4.7 s against 2.9 s before, phone talk 1.2 s against 1.6 s and arXiv 0.6 s
+against 1.9 s. Sort orders and exact checks run in threads; the result doesn't depend on how many. Extra
+memory is about the same, 3 times the input. Well below 0.95 it is slower (6 s against 1.4 s at 0.85 on
+phone talk) and still misses some pairs, fewer than before. A warning is logged if merging has to
 stop early.
 
 ### Changed

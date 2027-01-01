@@ -223,7 +223,7 @@ carry the mapping as a stored field:
 ```python
 from dyf import near_duplicate_clusters, build_dyf_tree, write_lazy_index
 
-result = near_duplicate_clusters(embeddings)        # cosine > 0.99, ~10s / 392k points
+result = near_duplicate_clusters(embeddings)        # cosine > 0.99, ~5s / 392k points
 print(f"{result.n_removed:,} duplicates ({result.removed_fraction:.1%})")
 
 reps = embeddings[result.mask()]
@@ -246,7 +246,7 @@ also_matched = decode_members(result_fields["dup_members"][0])
 
 Curated document collections have almost no near-duplicates; templated or temporally
 oversampled corpora have many. Where duplicates exist, file saving is reliably **~0.87× the
-duplicate rate**. `near_duplicate_clusters` is itself the cheap diagnostic (1-3s per 100k
+duplicate rate**. `near_duplicate_clusters` is itself the cheap diagnostic (~1s per 100k
 points), so measure first. (The rates above predate the 0.20 method, which finds more.) Retrieval quality also improves when scored on distinct content,
 because the probe budget stops re-scanning near-identical vectors. No file-format change:
 the mapping is an ordinary utf8 stored field.

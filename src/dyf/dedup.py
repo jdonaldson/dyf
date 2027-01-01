@@ -40,7 +40,7 @@ is tree overhead, since every node stores a dim-length centroid and leaf count f
 slowly than point count. Where they do not, :func:`dedup_for_index` omits its bookkeeping
 fields so the cost is zero rather than the -3% seen when they were added unconditionally.
 
-:func:`near_duplicate_clusters` is itself the cheap diagnostic: 1-3s per 100k points, so
+:func:`near_duplicate_clusters` is itself the cheap diagnostic: ~1s per 100k points, so
 measure first and enable accordingly rather than by default.
 
 Only numpy is used, so this stays importable on the core dependency set.
@@ -53,6 +53,8 @@ everything.
 from __future__ import annotations
 
 import logging
+import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import numpy as np
@@ -143,6 +145,15 @@ def decode_members(value: str) -> np.ndarray:
 
 _EXACT_BELOW = 2048  # few enough points to compare every pair
 _MAX_ROUNDS = 20
+_THREADS = min(10, os.cpu_count() or 1)
+
+
+def _in_threads(work, items) -> list:
+    """Results of work(item), in the order of the items. numpy lets go of the GIL in the heavy steps."""
+    if _THREADS == 1 or len(items) < 2:
+        return [work(x) for x in items]
+    with ThreadPoolExecutor(min(_THREADS, len(items))) as pool:
+        return list(pool.map(work, items))
 
 
 def _identical_rows(E: np.ndarray, good: np.ndarray, chunk: int = 50_000) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -180,11 +191,14 @@ def _bits_that_differ(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return _BITS_IN_16[x.view(np.uint16)].sum(1, dtype=np.int64)
 
 
-def _pairs_above(E: np.ndarray, a: np.ndarray, b: np.ndarray, threshold: float, chunk: int = 100_000) -> np.ndarray:
+def _pairs_above(E: np.ndarray, a: np.ndarray, b: np.ndarray, threshold: float, chunk: int = 20_000) -> np.ndarray:
     """Exact check: which of the row pairs (a, b) have cosine above the threshold."""
     ok = np.zeros(len(a), dtype=bool)
-    for s in range(0, len(a), chunk):
+
+    def check(s):
         ok[s : s + chunk] = np.einsum("ij,ij->i", E[a[s : s + chunk]], E[b[s : s + chunk]]) > threshold
+
+    _in_threads(check, range(0, len(a), chunk))
     return ok
 
 
@@ -212,20 +226,26 @@ def _fingerprints(E: np.ndarray, rows: np.ndarray, threshold: float, n_bits: int
 def _candidate_pairs(bits, words, alive, limit, n_tables, window, rng) -> tuple[np.ndarray, np.ndarray]:
     """Rows that sit close together in at least one shuffled sort order and differ in few bits."""
     n = len(bits)
-    keys = np.empty(0, dtype=np.int64)
+    # drawn before any thread starts, so the result never depends on their timing
+    draws = []
     for _ in range(n_tables):
         alive = rng.permutation(alive)  # rows with equal codes meet different neighbours each time
-        order = rng.permutation(bits.shape[1])[:64]
+        draws.append((alive, rng.permutation(bits.shape[1])[:64]))
+
+    def one_order(draw):
+        alive, order = draw
         code = np.packbits(bits[np.ix_(alive, order)], axis=1).view(">u8").ravel()
         o = alive[np.argsort(code.astype(np.uint64), kind="stable")]
-        found = [keys]
+        found = [np.empty(0, dtype=np.int64)]
         for w in range(1, min(window, len(o) - 1) + 1):
             a, b = o[:-w], o[w:]
             close = _bits_that_differ(words[a], words[b]) <= np.maximum(limit[a], limit[b])
             lo, hi = np.minimum(a[close], b[close]), np.maximum(a[close], b[close])
             found.append(lo.astype(np.int64) * n + hi)
-        keys = np.sort(np.concatenate(found))  # much faster here than np.unique
-        keys = keys[np.diff(keys, prepend=-1) > 0]
+        return np.concatenate(found)
+
+    keys = np.sort(np.concatenate(_in_threads(one_order, draws)))  # much faster here than np.unique
+    keys = keys[np.diff(keys, prepend=-1) > 0]
     return keys // n, keys % n
 
 
