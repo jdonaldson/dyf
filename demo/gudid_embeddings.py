@@ -31,7 +31,6 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
-
 # Path to GUDID data (from semantic-proprioception project)
 GUDID_DATA_PATH = Path("/Users/jdonaldson/Projects/semantic-proprioception/data/full_gudid_devices.json")
 
@@ -56,7 +55,7 @@ def load_gudid_sample(n_samples: int, seed: int = 42) -> pl.DataFrame:
     print(f"  Sampled: {len(df):,} devices")
 
     # Show distribution
-    print(f"\n  Top companies:")
+    print("\n  Top companies:")
     company_counts = df.group_by("company").len().sort("len", descending=True)
     for row in company_counts.head(10).iter_rows(named=True):
         print(f"    {row['company'][:50]}: {row['len']:,}")
@@ -115,15 +114,18 @@ def embed_devices(
         # Discover categorical columns from the dataframe
         label_cols = discover_categorical_columns(df, text_col="text")
         if label_cols:
-            print(f"\n  Discovered {len(label_cols)} categorical axes: "
-                  f"{', '.join(label_cols.keys())}")
+            print(f"\n  Discovered {len(label_cols)} categorical axes: {', '.join(label_cols.keys())}")
 
             # Two-pass embed with diagnostics
             embeddings, before, after, final_texts = embed_with_diagnostics(
-                embeddings, texts, label_cols,
+                embeddings,
+                texts,
+                label_cols,
                 embed_fn=lambda t: model.encode(
-                    t, batch_size=batch_size,
-                    show_progress_bar=True, normalize_embeddings=True,
+                    t,
+                    batch_size=batch_size,
+                    show_progress_bar=True,
+                    normalize_embeddings=True,
                 ),
                 lift_threshold=3.0,
                 prefix="search_document: ",
@@ -131,7 +133,7 @@ def embed_devices(
 
             # Print report
             promoted = [d.name for d in before if d.lift < 3.0]
-            print(f"\n  Axis diagnostics (before → after):")
+            print("\n  Axis diagnostics (before → after):")
             for b in before:
                 a = next((x for x in after if x.name == b.name), b)
                 marker = " → PROMOTED" if b.name in promoted else ""
@@ -143,10 +145,12 @@ def embed_devices(
             print("  No categorical columns discovered for diagnostics.")
 
     # Add embeddings and text to dataframe
-    df = df.with_columns([
-        pl.Series("text", final_texts),
-        pl.Series("embedding", [e.tolist() for e in embeddings]),
-    ])
+    df = df.with_columns(
+        [
+            pl.Series("text", final_texts),
+            pl.Series("embedding", [e.tolist() for e in embeddings]),
+        ]
+    )
 
     return df
 
@@ -154,6 +158,7 @@ def embed_devices(
 def analyze_gudid(parquet_path: Path):
     """Analyze GUDID embeddings with dyf DensityClassifier."""
     import sys
+
     sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
     from dyf import DensityClassifierFull as DensityClassifier
 
@@ -197,13 +202,17 @@ def analyze_gudid(parquet_path: Path):
 
     # Create bucket size bins
     bucket_dist = (
-        result
-        .with_columns(
-            pl.when(pl.col("bucket_size") == 1).then(pl.lit("1 (singleton)"))
-            .when(pl.col("bucket_size") <= 5).then(pl.lit("2-5"))
-            .when(pl.col("bucket_size") <= 10).then(pl.lit("6-10"))
-            .when(pl.col("bucket_size") <= 50).then(pl.lit("11-50"))
-            .when(pl.col("bucket_size") <= 100).then(pl.lit("51-100"))
+        result.with_columns(
+            pl.when(pl.col("bucket_size") == 1)
+            .then(pl.lit("1 (singleton)"))
+            .when(pl.col("bucket_size") <= 5)
+            .then(pl.lit("2-5"))
+            .when(pl.col("bucket_size") <= 10)
+            .then(pl.lit("6-10"))
+            .when(pl.col("bucket_size") <= 50)
+            .then(pl.lit("11-50"))
+            .when(pl.col("bucket_size") <= 100)
+            .then(pl.lit("51-100"))
             .otherwise(pl.lit("100+"))
             .alias("bucket_bin")
         )
@@ -217,9 +226,9 @@ def analyze_gudid(parquet_path: Path):
 
     # Show most isolated devices
     print("\n" + "=" * 70)
-    print("MOST ISOLATED DEVICES (high isolation score)")
+    print("MOST ISOLATED DEVICES (low isolation score)")
     print("=" * 70)
-    isolated = result.sort("isolation_score", descending=True).head(10)
+    isolated = result.sort("isolation_score").head(10)
     for row in isolated.iter_rows(named=True):
         desc = row.get("description", row.get("text", ""))[:60]
         print(f"  [{row['isolation_score']:.3f}] {desc}...")
@@ -239,28 +248,31 @@ def analyze_gudid(parquet_path: Path):
     print("=" * 70)
 
     category_stats = (
-        result
-        .group_by("gmdn_category")
-        .agg([
-            pl.len().alias("count"),
-            pl.col("bucket_size").mean().alias("avg_bucket_size"),
-            pl.col("isolation_score").mean().alias("avg_isolation"),
-            pl.col("stability_score").mean().alias("avg_stability"),
-        ])
+        result.group_by("gmdn_category")
+        .agg(
+            [
+                pl.len().alias("count"),
+                pl.col("bucket_size").mean().alias("avg_bucket_size"),
+                pl.col("isolation_score").mean().alias("avg_isolation"),
+                pl.col("stability_score").mean().alias("avg_stability"),
+            ]
+        )
         .sort("count", descending=True)
     )
 
-    print(f"\nTop 15 GMDN categories by count:")
+    print("\nTop 15 GMDN categories by count:")
     print(f"{'Category':<45} {'Count':>7} {'AvgBkt':>7} {'AvgIso':>7} {'AvgStab':>7}")
     print("-" * 80)
     for row in category_stats.head(15).iter_rows(named=True):
         cat = row["gmdn_category"][:44]
-        print(f"{cat:<45} {row['count']:>7,} {row['avg_bucket_size']:>7.1f} {row['avg_isolation']:>7.3f} {row['avg_stability']:>7.3f}")
+        print(
+            f"{cat:<45} {row['count']:>7,} {row['avg_bucket_size']:>7.1f} {row['avg_isolation']:>7.3f} {row['avg_stability']:>7.3f}"
+        )
 
-    # Find categories with high isolation (potential anomalies/unique devices)
-    print(f"\nCategories with highest average isolation (min 10 devices):")
-    high_iso = category_stats.filter(pl.col("count") >= 10).sort("avg_isolation", descending=True).head(10)
-    for row in high_iso.iter_rows(named=True):
+    # Find the most isolated categories: a low score is far from everything (potential anomalies/unique devices)
+    print("\nMost isolated categories, lowest average score (min 10 devices):")
+    most_isolated = category_stats.filter(pl.col("count") >= 10).sort("avg_isolation").head(10)
+    for row in most_isolated.iter_rows(named=True):
         cat = row["gmdn_category"][:50]
         print(f"  [{row['avg_isolation']:.3f}] {cat} (n={row['count']:,})")
 
@@ -276,7 +288,7 @@ def natmerge_clustering(embeddings, classifier, categories, sim_threshold=0.4, m
 
     Returns: (assignments, cluster_to_indices, cluster_names)
     """
-    from collections import defaultdict, Counter
+    from collections import Counter, defaultdict
 
     bucket_ids = classifier.get_bucket_ids()
 
@@ -329,8 +341,7 @@ def natmerge_clustering(embeddings, classifier, categories, sim_threshold=0.4, m
         smallest_idx = np.argmin(sizes)
         smallest = clusters[smallest_idx]
 
-        sims = [np.dot(smallest[0], c[0]) if i != smallest_idx else -1
-                for i, c in enumerate(clusters)]
+        sims = [np.dot(smallest[0], c[0]) if i != smallest_idx else -1 for i, c in enumerate(clusters)]
         merge_target = np.argmax(sims)
 
         target = clusters[merge_target]
@@ -371,18 +382,20 @@ def natmerge_clustering(embeddings, classifier, categories, sim_threshold=0.4, m
 
 def visualize_gudid(parquet_path: Path, output_path: Path, n_clusters: int = 12, seed: int = 42):
     """Create UMAP visualization with edge bundling for GUDID embeddings."""
-    from collections import defaultdict, Counter
-    from umap import UMAP
+    from collections import defaultdict
+
     import plotly.graph_objects as go
+    from umap import UMAP
+
     # Use Rust classifier for bridge analysis
-    from dyf import DensityClassifier, BridgeAnalysis
+    from dyf import DensityClassifier
 
     print(f"\nLoading embeddings from {parquet_path}...")
     df = pl.read_parquet(parquet_path)
     print(f"  Loaded {len(df):,} devices")
 
-    embeddings = np.array(df['embedding'].to_list(), dtype=np.float32)
-    texts = df['text'].to_list() if 'text' in df.columns else df['description'].to_list()
+    embeddings = np.array(df["embedding"].to_list(), dtype=np.float32)
+    texts = df["text"].to_list() if "text" in df.columns else df["description"].to_list()
 
     # Extract GMDN categories
     def get_primary_gmdn(gmdn_list):
@@ -412,10 +425,10 @@ def visualize_gudid(parquet_path: Path, output_path: Path, n_clusters: int = 12,
     reducer = UMAP(
         n_components=2,
         random_state=seed,
-        n_neighbors=30,      # more neighbors for better global structure
-        min_dist=0.25,       # more spread
-        spread=1.5,          # additional spread
-        metric='cosine'      # better for normalized embeddings
+        n_neighbors=30,  # more neighbors for better global structure
+        min_dist=0.25,  # more spread
+        spread=1.5,  # additional spread
+        metric="cosine",  # better for normalized embeddings
     )
     coords_2d = reducer.fit_transform(embeddings)
 
@@ -428,7 +441,6 @@ def visualize_gudid(parquet_path: Path, output_path: Path, n_clusters: int = 12,
     # Compute edge bundles using force-directed bundling
     print("Computing edge bundles...")
     bucket_ids = classifier.get_bucket_ids()
-    bridge_set = set(bridge_analysis.bridge_indices)
 
     bucket_to_indices = defaultdict(list)
     for idx, bid in enumerate(bucket_ids):
@@ -465,8 +477,8 @@ def visualize_gudid(parquet_path: Path, output_path: Path, n_clusters: int = 12,
     def quadratic_bezier(p0, p1, p2, n_points=30):
         """Generate points along a quadratic bezier curve."""
         t = np.linspace(0, 1, n_points)
-        x = (1-t)**2 * p0[0] + 2*(1-t)*t * p1[0] + t**2 * p2[0]
-        y = (1-t)**2 * p0[1] + 2*(1-t)*t * p1[1] + t**2 * p2[1]
+        x = (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t**2 * p2[0]
+        y = (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t**2 * p2[1]
         return x, y
 
     medium_x, medium_y = [], []
@@ -499,31 +511,52 @@ def visualize_gudid(parquet_path: Path, output_path: Path, n_clusters: int = 12,
     # Create visualization
     print("Creating visualization...")
     colors = [
-        '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD',
-        '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9', '#F8B500', '#00CED1',
-        '#E74C3C', '#3498DB', '#2ECC71', '#9B59B6', '#F39C12', '#1ABC9C',
+        "#FF6B6B",
+        "#4ECDC4",
+        "#45B7D1",
+        "#96CEB4",
+        "#FFEAA7",
+        "#DDA0DD",
+        "#98D8C8",
+        "#F7DC6F",
+        "#BB8FCE",
+        "#85C1E9",
+        "#F8B500",
+        "#00CED1",
+        "#E74C3C",
+        "#3498DB",
+        "#2ECC71",
+        "#9B59B6",
+        "#F39C12",
+        "#1ABC9C",
     ]
     bg_color = "#1a1a2e"
 
     traces = []
 
     # Medium density edges
-    traces.append(go.Scattergl(
-        x=medium_x, y=medium_y,
-        mode='lines',
-        line=dict(color='rgba(120,160,200,0.08)', width=0.8),
-        hoverinfo='none',
-        name='Medium density bridges'
-    ))
+    traces.append(
+        go.Scattergl(
+            x=medium_x,
+            y=medium_y,
+            mode="lines",
+            line=dict(color="rgba(120,160,200,0.08)", width=0.8),
+            hoverinfo="none",
+            name="Medium density bridges",
+        )
+    )
 
     # Heavy density edges
-    traces.append(go.Scattergl(
-        x=heavy_x, y=heavy_y,
-        mode='lines',
-        line=dict(color='rgba(255,255,255,0.5)', width=2),
-        hoverinfo='none',
-        name='High density bridges'
-    ))
+    traces.append(
+        go.Scattergl(
+            x=heavy_x,
+            y=heavy_y,
+            mode="lines",
+            line=dict(color="rgba(255,255,255,0.5)", width=2),
+            hoverinfo="none",
+            name="High density bridges",
+        )
+    )
 
     # Cluster scatter traces
     annotations = []
@@ -532,57 +565,64 @@ def visualize_gudid(parquet_path: Path, output_path: Path, n_clusters: int = 12,
         color = colors[cluster_id % len(colors)]
         name = cluster_names.get(cluster_id, f"Cluster {cluster_id}")
 
-        traces.append(go.Scattergl(
-            x=coords_2d[indices, 0],
-            y=coords_2d[indices, 1],
-            mode='markers',
-            marker=dict(color=color, size=4, opacity=0.8),
-            name=f"{name} ({len(indices):,})",
-            text=[texts[i][:100] for i in indices],
-            hovertemplate='%{text}<extra></extra>'
-        ))
+        traces.append(
+            go.Scattergl(
+                x=coords_2d[indices, 0],
+                y=coords_2d[indices, 1],
+                mode="markers",
+                marker=dict(color=color, size=4, opacity=0.8),
+                name=f"{name} ({len(indices):,})",
+                text=[texts[i][:100] for i in indices],
+                hovertemplate="%{text}<extra></extra>",
+            )
+        )
 
         cx = coords_2d[indices, 0].mean()
         cy = coords_2d[indices, 1].mean()
-        annotations.append(dict(
-            x=cx, y=cy,
-            text=f"<b>{name}</b>",
-            showarrow=False,
-            font=dict(size=9, color='white', family='Arial'),
-            bgcolor='rgba(30,30,30,0.8)',
-            bordercolor=color,
-            borderwidth=1,
-            borderpad=3
-        ))
+        annotations.append(
+            dict(
+                x=cx,
+                y=cy,
+                text=f"<b>{name}</b>",
+                showarrow=False,
+                font=dict(size=9, color="white", family="Arial"),
+                bgcolor="rgba(30,30,30,0.8)",
+                bordercolor=color,
+                borderwidth=1,
+                borderpad=3,
+            )
+        )
 
     fig = go.Figure(data=traces)
 
     fig.update_layout(
         title=dict(
-            text=f'<b>FDA GUDID Medical Device Semantic Map</b><br><sup>{len(texts):,} devices | Bright lines = density bridges connecting device clusters</sup>',
-            font=dict(size=20, color='white', family='Arial'),
-            x=0.5, xanchor='center'
+            text=f"<b>FDA GUDID Medical Device Semantic Map</b><br><sup>{len(texts):,} devices | Bright lines = density bridges connecting device clusters</sup>",
+            font=dict(size=20, color="white", family="Arial"),
+            x=0.5,
+            xanchor="center",
         ),
         showlegend=True,
         legend=dict(
-            bgcolor='rgba(20,20,20,0.8)',
-            bordercolor='rgba(255,255,255,0.2)',
+            bgcolor="rgba(20,20,20,0.8)",
+            bordercolor="rgba(255,255,255,0.2)",
             borderwidth=1,
-            font=dict(color='white', size=9),
-            title=dict(text='Device Categories', font=dict(color='#aaa', size=9))
+            font=dict(color="white", size=9),
+            title=dict(text="Device Categories", font=dict(color="#aaa", size=9)),
         ),
-        hovermode='closest',
-        dragmode='pan',
+        hovermode="closest",
+        dragmode="pan",
         annotations=annotations,
         xaxis=dict(showgrid=False, zeroline=False, showticklabels=False, showline=False, scaleanchor="y", scaleratio=1),
         yaxis=dict(showgrid=False, zeroline=False, showticklabels=False, showline=False),
         plot_bgcolor=bg_color,
         paper_bgcolor=bg_color,
-        width=1600, height=1000,
-        margin=dict(l=20, r=20, t=80, b=20)
+        width=1600,
+        height=1000,
+        margin=dict(l=20, r=20, t=80, b=20),
     )
 
-    fig.write_html(output_path, config={'scrollZoom': True, 'displayModeBar': True})
+    fig.write_html(output_path, config={"scrollZoom": True, "displayModeBar": True})
     print(f"Saved visualization to {output_path}")
 
     return output_path
@@ -596,8 +636,7 @@ def main():
     parser.add_argument("--n-samples", type=int, default=50000, help="Number of devices to sample")
     parser.add_argument("--n-clusters", type=int, default=12, help="Number of clusters for visualization")
     parser.add_argument("--output", "-o", default="gudid_50k.parquet", help="Output parquet file")
-    parser.add_argument("--diagnose", action="store_true",
-                        help="Run two-pass embedding with axis diagnostics")
+    parser.add_argument("--diagnose", action="store_true", help="Run two-pass embedding with axis diagnostics")
     parser.add_argument("--model", default="nomic-ai/nomic-embed-text-v1.5", help="Embedding model")
     parser.add_argument("--batch-size", type=int, default=64, help="Embedding batch size")
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
@@ -609,8 +648,7 @@ def main():
     if args.embed:
         # Load and embed
         df = load_gudid_sample(args.n_samples, seed=args.seed)
-        df = embed_devices(df, model_name=args.model, batch_size=args.batch_size,
-                           diagnose=args.diagnose)
+        df = embed_devices(df, model_name=args.model, batch_size=args.batch_size, diagnose=args.diagnose)
 
         # Save
         df.write_parquet(output_path)
@@ -638,17 +676,13 @@ def main():
             return
 
         # Output HTML path
-        viz_output_path = viz_input_path.with_suffix('.html')
+        viz_output_path = viz_input_path.with_suffix(".html")
 
-        html_path = visualize_gudid(
-            viz_input_path,
-            viz_output_path,
-            n_clusters=args.n_clusters,
-            seed=args.seed
-        )
+        html_path = visualize_gudid(viz_input_path, viz_output_path, n_clusters=args.n_clusters, seed=args.seed)
 
         if args.open:
             import webbrowser
+
             webbrowser.open(f"file://{html_path.absolute()}")
 
 
