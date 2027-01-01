@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.20.0 — 2027-01-01
 
 ### Added
 
@@ -22,7 +22,6 @@ arguments that are gone. A test now checks the calls on those pages.
 
 **`isolation_score` was described the wrong way round.** It is low, not high, for a row far from everything.
 The scores themselves are unchanged.
-
 
 **`near_duplicate_clusters` left many near-copies standing in repetitive data.** Two causes: buckets
 of over 4,000 rows were skipped without a warning, and a cluster formed in one table could never join
