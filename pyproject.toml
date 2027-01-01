@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dyf"
-version = "0.20.0"
+version = "0.20.1"
 description = "Density Yields Features - discover structure in embedding spaces"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -41,6 +41,8 @@ dev = [
 ]
 full = [
     "pyarrow>=10.0",
+    "flatbuffers>=24.0",
+    "scipy>=1.8",
     "polars>=0.19",
     "pandas>=1.5",
     "scikit-learn>=1.0",
@@ -53,6 +55,7 @@ io = [
 lazy = [
     "pyarrow>=10.0",
     "flatbuffers>=24.0",
+    "scipy>=1.8",
 ]
 viz = [
     "panel>=1.3",

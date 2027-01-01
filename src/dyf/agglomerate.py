@@ -504,7 +504,10 @@ def _run_louvain_on_centroids(centroids_normed, k, resolution, similarity_thresh
     spectrum = None
     try:
         from dyf_rs import build_knn_graph, louvain_communities
+    except ImportError:
+        build_knn_graph = None
 
+    if build_knn_graph is not None:
         from ._arrays import ensure_f32
 
         # Build the graph once and hand the same edges to Louvain and to the spectrum, so
@@ -529,7 +532,7 @@ def _run_louvain_on_centroids(centroids_normed, k, resolution, similarity_thresh
                 spectrum.k_gap,
                 spectrum.k_gap,
             )
-    except ImportError:
+    else:
         # Fall back to NetworkX Louvain
         import networkx as nx
         from sklearn.neighbors import NearestNeighbors

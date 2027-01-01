@@ -97,14 +97,14 @@ lets you look before leaping.
 pip install dyf
 ```
 
-For serialization (save/load indexes):
+For `.dyf` files (saving, searching and grouping, as in the first example below):
 ```bash
-pip install dyf[io]
+pip install "dyf[lazy]"
 ```
 
 For full features (embedding generation, LLM labeling):
 ```bash
-pip install dyf[full]
+pip install "dyf[full]"
 ```
 
 ## Quick Start
@@ -241,8 +241,10 @@ write_lazy_index(tree, reps, "index.dyf",
                  stored_fields={"dup_members": result.member_field()})
 
 # at query time, expand a hit back to the points it stands for
-from dyf import decode_members
-also_matched = decode_members(result_fields["dup_members"][0])
+from dyf import LazyIndex, decode_members
+with LazyIndex("index.dyf") as idx:
+    hits = idx.search(query, k=10)
+    also_matched = decode_members(hits.fields["dup_members"][0])
 ```
 
 **Measure before enabling — the duplicate rate is wildly corpus-dependent:**
@@ -291,7 +293,7 @@ classifier = DensityClassifierFull.from_texts(
 
 # Label clusters with LLM
 labels = classifier.label_buckets(**LabelerConfig.MEDIUM.as_kwargs())
-print(labels['dense'][1234]['label'])  # "Machine Learning Papers"
+print(labels[1234]['label'])  # "Machine Learning Papers"
 ```
 
 ## How It Works

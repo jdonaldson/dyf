@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.20.1 — 2027-01-01
+
+An independent review of 0.20.0 found these. Scores and clusters of ordinary float32 embeddings are unchanged.
+
+### Fixed
+
+**The README's first example failed after every documented install.** It said to install `dyf[io]` for
+`.dyf` files, which holds only safetensors. The extra is `dyf[lazy]`, and it was missing scipy, reported as
+`No module named 'networkx'`. `lazy` and `full` now carry what the example needs, and CI runs it with
+`lazy` alone. Two later README examples raised `KeyError` and `NameError`.
+
+**`dedup_for_index` put the wrong values on rows when a stored field was a pandas Series** whose index was
+not 0, 1, 2, ...: it looked values up by label. It now goes by position. A polars Series raised `TypeError`
+and now works. Both come back as numpy arrays.
+
+**`dedup_for_index` replaced a stored field named `orig_index` or `dup_members` without a word.** It now
+raises `ValueError`.
+
+**One huge float64 row could turn every `loneliness_scores` result into NaN** (an entry above 3.4e38, the
+float32 limit).
+
+**`near_duplicate_clusters` missed identical rows of very large or tiny size** (length above about 1e19 or
+below 1e-12).
+
+**`DedupResult.members()` and `member_field()` raised `IndexError` on empty input.**
+
+**`demo/gudid_embeddings.py` listed the least isolated devices as the most isolated.**
+
 ## 0.20.0 — 2027-01-01
 
 ### Added

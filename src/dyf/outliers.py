@@ -35,7 +35,8 @@ def loneliness_scores(
     Args:
         embeddings: (n, d) array. Rows need not be normalised.
         k: Neighbours to average over. Capped at the sampled rows available.
-        sample_size: Rows to compare with. Cost grows with n * sample_size * d.
+        sample_size: Rows to compare with. Time grows with n * sample_size * d, and memory
+            with sample_size (about 3 GB at 100,000).
         seed: Seed for the sample.
 
     Returns:
@@ -83,9 +84,11 @@ def loneliness_scores(
 
 
 def _unit(rows: np.ndarray) -> np.ndarray:
-    rows = rows.astype(np.float32)
     # Scale by the largest entry first, so very large or tiny rows don't overflow when squared.
+    # That has to happen before float64 input is narrowed, which would overflow too.
+    if rows.dtype not in (np.float16, np.float32):
+        rows = rows.astype(np.float64)
     top = np.abs(rows).max(axis=1, keepdims=True, initial=0)
-    rows /= np.where(top > 0, top, 1)
+    rows = (rows / np.where(top > 0, top, 1)).astype(np.float32)
     norm = np.linalg.norm(rows, axis=1, keepdims=True)
     return rows / np.where(norm > 0, norm, 1)

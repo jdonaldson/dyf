@@ -7,6 +7,17 @@ on:
     branches: [main]
 
 jobs:
+  lazy-extra:
+    name: README examples with only dyf[lazy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ".[lazy]" pytest
+      - run: pytest tests/test_readme_examples.py -v
+
   test:
     name: Test Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest

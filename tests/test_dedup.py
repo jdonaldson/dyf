@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from dyf.dedup import DedupResult, decode_members, near_duplicate_clusters
+from dyf.dedup import DedupResult, decode_members, dedup_for_index, near_duplicate_clusters
 
 
 def _clustered(n_clusters=20, per=4, dim=32, jitter=0.0, seed=0):
@@ -608,3 +608,37 @@ def test_bit_count_without_numpy_2(monkeypatch):
     assert dedup._bits_that_differ(a, b).tolist() == expected
     monkeypatch.delattr(np, "bitwise_count", raising=False)
     assert dedup._bits_that_differ(a, b).tolist() == expected
+
+
+@pytest.mark.parametrize("scale", [1e-60, 1e-30, 1e-14, 1.0, 1e19, 1e30, 1e60])
+def test_identical_rows_merge_at_any_scale(scale):
+    X = np.random.default_rng(0).normal(size=(300, 16))
+    X = np.concatenate([X, X]) * scale
+    assert len(near_duplicate_clusters(X).representatives) == 300
+
+
+def test_rows_without_a_direction_stay_single():
+    X = np.ones((6, 4))
+    X[1], X[2], X[3, 0], X[4, 0] = 0, 0, np.nan, np.inf
+    assert near_duplicate_clusters(X).labels.tolist() == [0, 1, 2, 3, 4, 0]
+
+
+def test_empty_result():
+    r = near_duplicate_clusters(np.zeros((0, 4)))
+    assert r.members() == {} and len(r.member_field()) == 0
+
+
+@pytest.mark.parametrize("library", ["pandas", "polars"])
+def test_series_fields_are_taken_by_position(library):
+    lib = pytest.importorskip(library)
+    X = np.random.default_rng(0).normal(size=(3, 8))
+    X = np.concatenate([X, X[:2]])
+    words = ["r0", "r1", "r2", "r3", "r4"]
+    field = lib.Series(words, index=[4, 3, 2, 1, 0]) if library == "pandas" else lib.Series(words)
+    assert dedup_for_index(X, {"a": field}).stored_fields["a"].tolist() == words[:3]
+
+
+@pytest.mark.parametrize("name", ["orig_index", "dup_members"])
+def test_bookkeeping_never_replaces_a_field(name):
+    with pytest.raises(ValueError, match=name):
+        dedup_for_index(np.ones((3, 4)), {name: [1, 2, 3]})

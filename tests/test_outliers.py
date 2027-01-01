@@ -89,3 +89,11 @@ def test_documented_classifier_calls_exist(page):
     called = set(re.findall(r"\bclassifier\.(\w+)\(", (ROOT / page).read_text()))
     known = set(dir(dyf.DensityClassifier)) | set(dir(dyf.DensityClassifierFull))
     assert called and called <= known, called - known
+
+
+@pytest.mark.parametrize("big", [1e39, 1e-60])
+def test_float64_rows_outside_float32_range(big):
+    X = _crowds(n=300).astype(np.float64)
+    expected = loneliness_scores(X)
+    X[7] *= big
+    np.testing.assert_allclose(loneliness_scores(X), expected, atol=1e-5)

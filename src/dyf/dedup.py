@@ -104,6 +104,8 @@ class DedupResult:
 
     def members(self) -> dict[int, np.ndarray]:
         """Map representative index -> all point indices it stands for (including itself)."""
+        if self.n_points == 0:
+            return {}
         order = np.argsort(self.labels, kind="stable")
         lab = self.labels[order]
         starts = np.flatnonzero(np.r_[True, lab[1:] != lab[:-1]])
@@ -349,7 +351,8 @@ def near_duplicate_clusters(
         embeddings: (n, dim) array-like. Normalised internally; raw vectors are fine.
         threshold: Cosine similarity above which points are duplicates. 0.99 is
             near-identical text; loosen with care, since members inherit a representative.
-            Identical rows are merged at any threshold; at 1.0 nothing else is.
+            Identical rows are merged at any threshold; at 1.0 nothing else is, except
+            rows that become identical when normalised, such as ``x`` and ``2 * x``.
         n_tables: Sort orders tried in each round. More finds more pairs, linear cost.
         n_bits: Fingerprint length, a multiple of 64.
         seed: Seed for projections and orderings. Fixed by default so ingest is reproducible.
@@ -362,7 +365,9 @@ def near_duplicate_clusters(
         ValueError: If ``embeddings`` is not 2-D, ``threshold`` is outside (-1, 1], or
             ``n_tables``, ``n_bits`` or ``window`` is out of range.
     """
-    E = np.asarray(embeddings, dtype=np.float32)
+    given = np.asarray(embeddings)
+    with np.errstate(over="ignore"):  # float64 rows too large for float32 are handled below
+        E = given.astype(np.float32, copy=False)
     if E.ndim != 2:
         raise ValueError(f"embeddings must be 2-D, got shape {E.shape}")
     if not -1.0 < threshold <= 1.0:
@@ -375,15 +380,25 @@ def near_duplicate_clusters(
     if n == 0:
         return DedupResult(np.zeros(0, np.int64), np.zeros(0, np.int64), threshold, 0)
 
-    norms = np.linalg.norm(E, axis=1)
-    usable = np.isfinite(norms) & (norms > 1e-12)
+    with np.errstate(over="ignore", invalid="ignore"):
+        norms = np.linalg.norm(E, axis=1)
+    usable = (norms > 1e-12) & (norms < 1e18)
+    En = np.zeros_like(E)
+    np.divide(E, norms[:, None], out=En, where=usable[:, None])  # in place: these arrays can be large
+    # squares of very large or tiny entries don't fit float32, so scale those rows first
+    odd = np.flatnonzero(~usable)
+    for at in (odd[s : s + 4096] for s in range(0, len(odd), 4096)):
+        rows = given[at].astype(np.float64)
+        top = np.abs(rows).max(axis=1, initial=0)
+        fine = np.isfinite(top) & (top > 0)
+        rows = rows[fine] / top[fine, None]
+        En[at[fine]] = rows / np.linalg.norm(rows, axis=1, keepdims=True)
+        usable[at] = fine
     good = np.flatnonzero(usable)
-    # rows without a meaningful direction stay out and remain their own singletons
+    # rows without a direction stay out and remain their own singletons
     labels = np.arange(n, dtype=np.int64)
     if len(good) == 0:
         return DedupResult(labels, labels.copy(), threshold, n)
-    En = np.zeros_like(E)
-    np.divide(E, norms[:, None], out=En, where=usable[:, None])  # in place: these arrays can be large
     En += 0.0  # turns -0.0 into 0.0, so equal rows have equal bytes
 
     first, same, times = _identical_rows(En, good)
@@ -539,9 +554,15 @@ def dedup_for_index(
         as the original ``(embeddings, stored_fields, result)`` tuple.
 
     Raises:
-        ValueError: If a stored field's length does not match ``len(embeddings)``.
+        ValueError: If a stored field's length does not match ``len(embeddings)``, or its
+            name is ``origin_field`` or ``member_field``.
     """
     E = np.asarray(embeddings)
+    for name in (origin_field, member_field):
+        if name and name in (stored_fields or {}):
+            raise ValueError(
+                f"stored field {name!r} would be overwritten; rename it, or pass another origin_field or member_field"
+            )
     result = near_duplicate_clusters(E, threshold=threshold, **kwargs)
     reps = result.representatives
 
@@ -552,8 +573,8 @@ def dedup_for_index(
                 raise ValueError(
                     f"stored field {name!r} has length {len(values)}, expected {len(E)} to match embeddings"
                 )
-            if isinstance(values, np.ndarray):
-                out_fields[name] = values[reps]
+            if hasattr(values, "__array__"):  # by position: a pandas Series indexes by label
+                out_fields[name] = np.asarray(values)[reps]
             else:
                 out_fields[name] = [values[i] for i in reps]
     # When nothing was collapsed, the bookkeeping fields are pure overhead: orig_index is
