@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+**`near_duplicate_clusters` left many near-copies standing in repetitive data.** Two causes: buckets
+of over 4,000 rows were skipped without a warning, and a cluster formed in one table could never join
+another. In phone talk even identical rows survived. Pairs are now found with sorted 128-bit
+fingerprints, clusters keep merging until no near pair is found among them, the largest 2,048 are compared
+with all others, and inputs of up to 2,048 different rows are compared exactly. Members are still all above
+the threshold to their own representative.
+
+| rows, threshold | left, before | left, now | representatives with a near-copy beside them |
+|---|---|---|---|
+| 392,254 filing paragraphs, 0.985 | 225,807 | 202,674 | 20.1% → 0.4% |
+| 392,254 filing paragraphs, 0.99 | 243,283 | 226,089 | 13.8% → 0.1% |
+| 218,057 phone-talk lines, 0.99 | 169,377 | 136,138 | 20.1% → 0.0% |
+| 200,000 arXiv abstracts, 0.99 | 199,989 | 199,989 | 0.0% → 0.0% |
+
+It takes about three times as long on the filings (10 s against 3 s), a third longer on phone talk, and no longer on arXiv;
+extra memory falls from 3.0 to 2.1 times the input. Well below 0.95 it is much slower (23 s against 1.4 s at
+0.85 on phone talk) and still misses some pairs, fewer than before. A warning is logged if merging has to
+stop early.
+
+### Changed
+
+**Breaking: arguments of `near_duplicate_clusters`.** `max_bucket` is gone; `window` is new. `n_bits` is
+now the fingerprint length (default 128, a multiple of 64; 12 raises `ValueError`) and `n_tables` the
+number of sort orders (default 10). Identical rows merge at any threshold, and at 1.0 nothing else does.
+Which row represents a cluster can change: the one standing for most rows is preferred.
+
 ## 0.19.0 — 2026-12-28
 
 Requires dyf-rs 0.14.0.

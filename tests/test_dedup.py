@@ -363,3 +363,248 @@ def test_full_recovery_of_original_point_set():
         recovered.append(int(rep))
         recovered.extend(decode_members(enc).tolist())
     assert np.array_equal(np.sort(np.array(recovered)), np.arange(len(X)))
+
+
+def _share_still_near(X, r, threshold):
+    """Share of representatives that still have another representative above the threshold."""
+    V = X[r.representatives] / np.linalg.norm(X[r.representatives], axis=1, keepdims=True)
+    S = V @ V.T
+    np.fill_diagonal(S, -1.0)
+    return float((S.max(1) > threshold).mean())
+
+
+def _jittered_copies(centers, per, cosine, rng):
+    """`per` copies of each unit center, each at about `cosine` to it."""
+    Z = rng.standard_normal((len(centers) * per, centers.shape[1])).astype(np.float32)
+    C = np.repeat(centers, per, axis=0)
+    Z -= (Z * C).sum(1, keepdims=True) * C
+    Z /= np.linalg.norm(Z, axis=1, keepdims=True)
+    return (cosine * C + np.sqrt(1 - cosine**2) * Z).astype(np.float32)
+
+
+class TestLargeInputs:
+    """Above 2,048 different rows pairs are found by fingerprint, not by comparing them all."""
+
+    def test_a_crowded_region_is_not_skipped(self):
+        """Rows sharing a strong common direction used to fall into one oversized bucket.
+
+        Buckets over 4,000 rows were skipped without a warning, so none of these copies was found.
+        """
+        rng = np.random.default_rng(0)
+        common = np.zeros(64, np.float32)
+        common[0] = 1.0
+        centers = _jittered_copies(common[None], 3000, 0.97, rng)  # all alike, none within .99 of another
+        X = _jittered_copies(centers, 3, 0.9985, rng)
+        r = near_duplicate_clusters(X, threshold=0.99)
+        assert abs(len(r.representatives) - 3000) <= 60, len(r.representatives)
+        assert _share_still_near(X, r, 0.99) <= 0.02
+
+    def test_no_near_copies_left_side_by_side(self):
+        """Clusters formed early used to be closed to each other, leaving near-copies among representatives."""
+        rng = np.random.default_rng(1)
+        centers = rng.standard_normal((500, 64)).astype(np.float32)
+        centers /= np.linalg.norm(centers, axis=1, keepdims=True)
+        X = _jittered_copies(centers, 20, 0.994, rng)  # copies sit around .988 to each other
+        r = near_duplicate_clusters(X, threshold=0.985)
+        assert r.n_removed > 0
+        assert _share_still_near(X, r, 0.985) <= 0.02
+
+    def test_star_property_survives_several_rounds(self):
+        """Merging two clusters may not leave a member below the threshold to its new representative."""
+        rng = np.random.default_rng(2)
+        centers = rng.standard_normal((100, 32)).astype(np.float32)
+        centers /= np.linalg.norm(centers, axis=1, keepdims=True)
+        X = _jittered_copies(centers, 60, 0.992, rng)
+        r = near_duplicate_clusters(X, threshold=0.985)
+        V = X / np.linalg.norm(X, axis=1, keepdims=True)
+        moved = r.labels != np.arange(len(X))
+        assert moved.sum() > 1000, "fixture must merge many rows"
+        assert (V[moved] * V[r.labels[moved]]).sum(1).min() > 0.985 - 1e-5
+        assert np.array_equal(r.labels[r.representatives], r.representatives)
+
+    def test_thousands_of_identical_rows_collapse_to_one(self):
+        rng = np.random.default_rng(3)
+        X = rng.standard_normal((3000, 32)).astype(np.float32)
+        X = np.concatenate([X, np.repeat(X[:1], 9000, axis=0)])
+        r = near_duplicate_clusters(X)
+        assert len(r.representatives) == 3000
+        assert r.cluster_sizes().max() == 9001
+
+    def test_thousands_of_near_identical_rows_collapse(self):
+        """More near-copies than one pass over neighbours can reach."""
+        rng = np.random.default_rng(4)
+        center = np.ones((1, 48), np.float32) / np.sqrt(48)
+        X = np.concatenate(
+            [_jittered_copies(center, 8000, 0.9999, rng), rng.standard_normal((2500, 48)).astype(np.float32)]
+        )
+        r = near_duplicate_clusters(X)
+        assert len(r.representatives) <= 2500 + 5
+
+    def test_reproducible_and_leaves_distinct_rows_alone(self):
+        rng = np.random.default_rng(5)
+        X = rng.standard_normal((5000, 32)).astype(np.float32)
+        r = near_duplicate_clusters(X)
+        assert r.n_removed == 0
+        Y = np.concatenate([X, _jittered_copies(X / np.linalg.norm(X, axis=1, keepdims=True), 1, 0.998, rng)])
+        a, b = near_duplicate_clusters(Y, seed=9), near_duplicate_clusters(Y, seed=9)
+        assert a.n_removed > 4800
+        assert np.array_equal(a.labels, b.labels)
+
+
+class TestCrowdsMergeCompletely:
+    """Stopping once a round merged under 1% of ALL rows left these half done."""
+
+    def test_small_tight_group_inside_a_large_distinct_collection(self):
+        rng = np.random.default_rng(10)
+        X = rng.standard_normal((30_000, 64)).astype(np.float32)
+        group = _jittered_copies(X[:1] / np.linalg.norm(X[:1]), 290, 0.9999, rng)
+        r = near_duplicate_clusters(np.concatenate([X[1:], group]))
+        assert len(np.unique(r.labels[-290:])) == 1
+        assert len(r.representatives) == 30_000
+
+    @pytest.mark.parametrize("n", [2000, 2100, 6000])  # either side of the exact comparison's limit
+    def test_a_crowd_that_splits_while_merging(self, n):
+        """Members sit at .995 to one centre, .990 to each other: joining two clusters often splits off others."""
+        rng = np.random.default_rng(11)
+        center = np.ones((1, 384), np.float32) / np.sqrt(384)
+        X = _jittered_copies(center, n, 0.995, rng)
+        r = near_duplicate_clusters(X, threshold=0.99)
+        assert len(r.representatives) <= 60, len(r.representatives)
+        assert _share_still_near(X, r, 0.99) <= 0.1
+        moved = r.labels != np.arange(n)
+        assert (X[moved] * X[r.labels[moved]]).sum(1).min() > 0.99 - 1e-5
+
+    def test_many_rows_near_one_row_but_not_each_other(self):
+        rng = np.random.default_rng(15)
+        X = rng.standard_normal((20_000, 64)).astype(np.float32)
+        hub = X[:1] / np.linalg.norm(X[:1])
+        r = near_duplicate_clusters(np.concatenate([X[1:], hub, _jittered_copies(hub, 3000, 0.992, rng)]))
+        assert len(np.unique(r.labels[-3001:])) <= 5
+
+    def test_pairs_close_to_the_average_row(self):
+        """Centring widens their angle most; one bit limit for all rows dropped them before the exact check."""
+        rng = np.random.default_rng(12)
+        common = np.zeros((1, 384), np.float32)
+        common[0, 0] = 1.0
+        near = _jittered_copies(common, 300, 0.998, rng)
+        X = np.concatenate([_jittered_copies(common, 20_000, 0.9, rng), near, _jittered_copies(near, 1, 0.9925, rng)])
+        r = near_duplicate_clusters(X, threshold=0.99)
+        top = r.representatives[r.representatives >= 20_000]
+        S = X[top] @ X[top].T
+        np.fill_diagonal(S, -1.0)
+        assert (S.max(1) > 0.99).sum() <= 15
+
+
+def test_rows_beyond_every_internal_chunk_are_compared():
+    """Fingerprints are made 50,000 rows at a time and pairs checked 100,000 at a time."""
+    rng = np.random.default_rng(13)
+    X = rng.standard_normal((60_000, 24)).astype(np.float32)
+    X /= np.linalg.norm(X, axis=1, keepdims=True)
+    r = near_duplicate_clusters(np.concatenate([X, _jittered_copies(X, 1, 0.9999, rng)]), threshold=0.999)
+    joined = r.labels[60_000:] == r.labels[:60_000]
+    assert joined[:5000].mean() > 0.99 and joined[-5000:].mean() > 0.99
+
+
+def test_the_row_standing_for_most_points_represents():
+    """b is near both a and c, which are not near each other. Repeats decide who leads."""
+
+    def at(degrees):
+        return np.array([np.cos(np.radians(degrees)), np.sin(np.radians(degrees))], np.float32)
+
+    X = np.stack([at(0), at(7), at(14)] + [at(14)] * 5)
+    assert near_duplicate_clusters(X).labels.tolist() == [0, 2, 2, 2, 2, 2, 2, 2]
+    X = np.stack([at(0), at(7), at(14)] + [at(7)] * 5)
+    assert near_duplicate_clusters(X).labels.tolist() == [1] * 8
+
+
+def test_seed_decides_the_result_when_it_can_vary():
+    """A crowd has many valid clusterings, so this fails if the seed is not used."""
+    X = _jittered_copies(np.ones((1, 64), np.float32) / 8.0, 6000, 0.995, np.random.default_rng(16))
+    a, b, c = (near_duplicate_clusters(X, seed=s).labels for s in (1, 1, 2))
+    assert np.array_equal(a, b)
+    assert not np.array_equal(a, c)
+
+
+class TestFindingCandidates:
+    """The parts that find pairs: failures here only lose a few pairs, which end-to-end tests can miss."""
+
+    def test_window_and_shuffled_ties(self):
+        from dyf.dedup import _candidate_pairs
+
+        n = 200
+        bits = np.zeros((n, 128), dtype=bool)  # all tied, so the neighbours depend on the shuffle alone
+        words, limit = np.zeros((n, 2), np.uint64), np.zeros(n, np.int64)
+
+        def count(n_tables, window):
+            return len(
+                _candidate_pairs(bits, words, np.arange(n), limit, n_tables, window, np.random.default_rng(0))[0]
+            )
+
+        assert count(1, 1) == n - 1
+        assert count(1, 3) == (n - 1) + (n - 2) + (n - 3)
+        assert count(5, 1) > 4 * (n - 1)
+
+    def test_fingerprints_are_centred_with_a_limit_for_every_row(self):
+        from dyf.dedup import _fingerprints
+
+        rng = np.random.default_rng(17)
+        common = np.zeros((1, 256), np.float32)
+        common[0, 0] = 1.0
+        X = np.concatenate([_jittered_copies(common, 4000, 0.8, rng), _jittered_copies(common, 20, 0.99, rng)])
+        bits, limit = _fingerprints(X, np.arange(len(X)), 0.99, 128, rng)
+        ones = bits[:4000].mean(0)
+        assert ones.min() > 0.2 and ones.max() < 0.8  # uncentred, the common direction sets most bits for every row
+        assert limit[-20:].min() > limit[:4000].max()  # closest to the mean, so the widest angles
+
+    def test_exact_check_covers_every_chunk(self):
+        from dyf.dedup import _pairs_above
+
+        E = np.eye(4, dtype=np.float32)
+        a, b = np.zeros(25, np.int64), np.arange(25) % 4
+        assert np.array_equal(_pairs_above(E, a, b, 0.5, chunk=10), b == 0)
+
+
+def test_zero_and_negative_zero_are_identical():
+    X = np.array([[1.0, 0.0], [1.0, 2.0**-31], [1.0, -0.0]], np.float32)  # the middle row's bytes sort between the two
+    assert near_duplicate_clusters(X, threshold=1.0).labels.tolist() == [0, 1, 0]
+
+
+def test_threshold_one_merges_only_identical_rows():
+    rng = np.random.default_rng(14)
+    X = rng.standard_normal((1000, 32)).astype(np.float32)
+    X = np.concatenate([X, X * (1 + 1e-4 * rng.standard_normal(X.shape).astype(np.float32))])
+    assert near_duplicate_clusters(X, threshold=1.0).n_removed == 0
+
+
+def test_identical_rows_merge_at_threshold_one():
+    X = np.repeat(np.random.default_rng(6).standard_normal((5, 16)).astype(np.float32), 3, axis=0)
+    assert len(near_duplicate_clusters(X, threshold=1.0).representatives) == 5
+
+
+def test_non_finite_rows_are_singletons():
+    X = _clustered(n_clusters=5, per=2)
+    X[3] = np.nan
+    X[7, 0] = np.inf
+    r = near_duplicate_clusters(X)
+    assert r.labels[3] == 3 and r.labels[7] == 7
+    assert len(r.representatives) == 7  # three whole pairs, and the two broken pairs as four single rows
+
+
+def test_old_bucket_settings_are_refused():
+    """`n_bits` was bits per bucket (12). Taken as a fingerprint length it would ruin the result quietly."""
+    X = _clustered(n_clusters=5, per=2)
+    with pytest.raises(ValueError, match="multiple of 64"):
+        near_duplicate_clusters(X, n_bits=12)
+    with pytest.raises(ValueError, match="at least 1"):
+        near_duplicate_clusters(X, window=0)
+
+
+def test_bit_count_without_numpy_2(monkeypatch):
+    from dyf import dedup
+
+    rng = np.random.default_rng(7)
+    a, b = rng.integers(0, 2**63, (500, 2), dtype=np.uint64), rng.integers(0, 2**63, (500, 2), dtype=np.uint64)
+    expected = [sum(bin(int(x) ^ int(y)).count("1") for x, y in zip(p, q)) for p, q in zip(a, b)]
+    assert dedup._bits_that_differ(a, b).tolist() == expected
+    monkeypatch.delattr(np, "bitwise_count", raising=False)
+    assert dedup._bits_that_differ(a, b).tolist() == expected
