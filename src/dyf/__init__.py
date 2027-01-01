@@ -17,7 +17,7 @@ computes it, and a test asserts the map covers `__all__` exactly.)
 
 The groups, and the one name to read first in each:
 
-    density      DensityClassifier          dense / bridge / orphan by bucket density
+    density      DensityClassifier          bucket density per item, and outlier candidates
     trees        build_dyf_tree             the k-ary tree everything routes through
     index        LazyIndex                  write and read .dyf files
     search       DenseSearchIndex           in-memory search over a tree
@@ -50,7 +50,8 @@ The Rust core returns raw per-item metrics; classification is up to you:
 - bucket_id: LSH bucket assignment
 - bucket_size: Number of items in the bucket
 - centroid_similarity: Cosine similarity to bucket centroid (0-1)
-- isolation_score: How isolated the item is (top_k_sim - median_sim)
+- isolation_score: Mean similarity to the 10 nearest of a sample, minus the median. LOW for an
+  item far from everything; to rank outlier candidates use `loneliness_scores`
 
     >>> from dyf import DensityClassifier
     >>> classifier = DensityClassifier(embedding_dim=384)
@@ -184,6 +185,9 @@ from .dyf_tree import (
     refine_clusters,
     refine_dyf_tree,
 )
+
+# Outlier candidates
+from .outliers import loneliness_scores
 
 # Shared return type of every search entry point; numpy-only, so never optional.
 from .search_result import SearchResult
@@ -404,6 +408,7 @@ __all__ = [
     "decode_members",
     "dedup_for_index",
     "near_duplicate_clusters",
+    "loneliness_scores",
     # PCA tree
     "extract_boundary_persistence",
     "boundary_persistence_scores",

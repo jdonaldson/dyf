@@ -29,17 +29,15 @@ stable as data arrives.
 vectors. Ingest helpers turn source code, images or video into embeddings, or bring your
 own array.
 
-**Describe structure.** `DensityClassifier` labels each item by where it sits:
-
-- **Dense**: Core items in well-populated semantic regions
-- **Bridge**: Transitional items connecting different clusters
-- **Orphan**: Unique items with no semantic neighbors
+**Describe structure.** `DensityClassifier` hashes items into buckets and reports, for each
+item, how many share its bucket and how close it is to the bucket's centroid.
+`loneliness_scores` ranks items by how far they are from their nearest neighbours.
 
 Use cases:
 - **Clustering at a level you choose**: coarse topics or fine intents from the same fit
 - **Groups that persist**: carry group ids forward as a corpus grows
 - **Index building**: instant-open on-disk indexes with your own stored fields
-- **Anomaly detection**: Identify orphans and bridges
+- **Outlier candidates**: `loneliness_scores` puts the items least like the rest first
 
 > **Scope.** dyf is not competing to be the fastest ANN retriever — on the pure
 > recall-vs-latency frontier, mature graph libraries (HNSW, pynndescent) win. Its strengths
@@ -144,17 +142,28 @@ embeddings = np.random.randn(10000, 384).astype(np.float32)
 classifier = DensityClassifier(embedding_dim=384)
 classifier.fit(embeddings)
 
-# What did we find?
+# What did we find? Bucket counts and sizes, mean similarity to bucket centroids
 print(classifier.report())
-# Corpus: 10000 items
-#   Dense: 9500 (95.0%)
-#   Bridge: 450 (4.5%)
-#   Orphan: 50 (0.5%)
 
-# Get indices
-bridges = classifier.get_bridge()  # Transitional items
-orphans = classifier.get_orphans() # Unique items
+# Raw measures, one value per item
+sizes = classifier.get_bucket_sizes()              # items sharing the bucket
+similarity = classifier.get_centroid_similarities()  # cosine to the bucket's centroid
 ```
+
+### Find Outlier Candidates
+
+```python
+import numpy as np
+from dyf import loneliness_scores
+
+scores = loneliness_scores(embeddings)   # higher = further from its nearest neighbours
+loneliest = np.argsort(-scores)[:50]     # candidates to look at, not a verdict
+```
+
+With newsgroup posts hidden among 60,000 filing paragraphs or arXiv abstracts, the loneliest 1%
+held about 98% and 96% of the posts. That is an easy kind of outlier, and most of the 1% were ordinary
+rows. Small buckets are not a substitute: they held about 1% and 12%. Merge near-copies first
+(`near_duplicate_clusters`), since copies of a stray row keep each other company.
 
 ### Build & Search Indexes
 
@@ -305,9 +314,9 @@ step 2 is also the search index.
 
 ![The pipeline on the CIFAR-100 run in five panels: the embeddings, the first cut into 8 cells, the 2,009 leaves, the leaf graph, and the 17 groups at resolution 1.](https://raw.githubusercontent.com/jdonaldson/dyf/main/assets/readme/dyf-pipeline-five-steps.png)
 
-`DensityClassifier` is a separate entry point with its own two-stage PCA hash: items in
-well-populated buckets are Dense, items in sparse buckets that share structure at a coarser
-resolution are recovered as Bridges, and the rest are Orphans.
+`DensityClassifier` is a separate entry point with its own PCA hash. It returns raw measures
+per item (bucket, bucket size, similarity to the bucket's centroid) and leaves any labelling to
+you.
 
 **Geometry: the tree partitions directions.** Every fit L2-normalises each row before PCA and
 hashing, so points with the same direction and different norms share a leaf. That is right for
@@ -384,19 +393,20 @@ overflow indexes fall back to Python.
 ```python
 DensityClassifier(
     embedding_dim: int,
-    initial_bits: int = 14,      # LSH resolution
-    recovery_bits: int = 8,      # Coarser recovery resolution
-    dense_threshold: int = 10,   # Min bucket size for "dense"
-    seed: int = 31
+    num_bits: int = 14,             # LSH resolution
+    seed: int = 31,
+    num_stability_seeds: int = 0,   # above 1: also score bucket stability across seeds
+    skip_isolation: bool = True,
+    backend: str = "auto",
 )
 
 # Methods
 classifier.fit(embeddings)
-classifier.get_dense()           # Dense item indices
-classifier.get_bridge()          # Bridge item indices
-classifier.get_orphans()         # Orphan item indices
-classifier.get_bucket_id(idx)    # Which bucket is item in?
-classifier.report()              # Summary statistics
+classifier.get_bucket_id(idx)             # Which bucket is item in?
+classifier.get_bucket_ids()               # Bucket of every item
+classifier.get_bucket_sizes()             # Items sharing each item's bucket
+classifier.get_centroid_similarities()    # Cosine to the bucket's centroid
+classifier.report()                       # Summary statistics
 ```
 
 ### LazyIndex

@@ -5,7 +5,7 @@ Returns raw density metrics per item - classification is up to you:
 - bucket_id: LSH bucket assignment
 - bucket_size: Number of items in the bucket
 - centroid_similarity: Cosine similarity to bucket centroid (0-1)
-- isolation_score: How isolated the item is (top_k_sim - median_sim)
+- isolation_score: Mean top_k_sim - median_sim. LOW for an item far from everything
 - stability_score: How stable bucket assignment is across multiple seeds (0-1)
 
 Example:
@@ -418,7 +418,7 @@ class DensityClassifier:
         >>> # Get raw metrics
         >>> labels = classifier.get_labels()
         >>> sparse = labels.filter(pl.col('bucket_size') < 10)
-        >>> isolated = labels.filter(pl.col('isolation_score') > 0.5)
+        >>> # For outlier candidates use dyf.loneliness_scores(embeddings)
     """
 
     def __init__(
@@ -535,7 +535,7 @@ class DensityClassifier:
             - bucket_id: LSH bucket ID
             - bucket_size: Number of items in same bucket
             - centroid_similarity: Cosine similarity to bucket centroid (0-1)
-            - isolation_score: How isolated the item is
+            - isolation_score: Mean top-k similarity minus the median (LOW for an outlier)
             - stability_score: How stable bucket assignment is (0-1)
 
         Example:
@@ -625,7 +625,7 @@ class DensityClassifier:
             - bucket_id: LSH bucket ID
             - bucket_size: Number of items in same bucket
             - centroid_similarity: Cosine similarity to bucket centroid (0-1)
-            - isolation_score: How isolated the item is
+            - isolation_score: Mean top-k similarity minus the median (LOW for an outlier)
             - stability_score: How stable bucket assignment is (0-1)
 
         Example:
@@ -1095,7 +1095,7 @@ class DensityClassifier:
             - bucket_id: Primary LSH bucket ID
             - bucket_size: Number of items in same bucket
             - centroid_similarity: Cosine similarity to bucket centroid
-            - isolation_score: How isolated the item is
+            - isolation_score: Mean top-k similarity minus the median (LOW for an outlier)
             - stability_score: How stable bucket assignment is (0-1)
             - category: Category label if provided during fit
 

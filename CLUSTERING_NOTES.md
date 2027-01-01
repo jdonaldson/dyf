@@ -98,7 +98,9 @@ Centroid similarity serves as the margin: low centroid_sim = far from bucket cen
 - **Bridge**: Points with low similarity to their bucket centroid (< 0.5)
 - **Orphan**: Points in sparse buckets that weren't recovered
 
-This is fast and useful. Don't try to make it do clustering.
+This is fast and useful. Don't try to make it do clustering. These labels are a way to read the raw
+measures; the methods that returned them (`get_dense`, `get_bridge`, `get_orphans`) were removed in
+0.3.0. Orphans are not outliers (2026-12-31): use `loneliness_scores` for those.
 
 ---
 
@@ -236,9 +238,8 @@ classifier = DensityClassifier(embedding_dim=dim)
 classifier.fit(embeddings)
 
 # These are useful
-dense = classifier.get_dense()      # Core items
-bridges = classifier.get_bridge()   # Boundary items
-orphans = classifier.get_orphans()  # Unique items
+sizes = classifier.get_bucket_sizes()                # Large = core items
+similarity = classifier.get_centroid_similarities()  # Low = boundary items
 ```
 
 ### For semantically meaningful clustering, use DYF tree:

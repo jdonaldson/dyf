@@ -2,7 +2,7 @@
 title: "Getting Started"
 ---
 
-Short recipes for the main DYF workflows: groups at any level of detail, on-disk search indexes, and density classification.
+Short recipes for the main DYF workflows: groups at any level of detail, on-disk search indexes, and density measures.
 
 ## Groups at Any Level
 
@@ -25,9 +25,9 @@ with LazyIndex("items.dyf") as idx:
 
 The default `resolution=1.0` gives a coarse grouping. To choose a level, label about fifty items and keep the resolution whose groups agree with them best. The [homepage](index.qmd) shows why no single setting is right for every use.
 
-## Density Classification
+## Density Measures
 
-The fastest way to get started is with `DensityClassifier` (Rust-accelerated):
+`DensityClassifier` (Rust-accelerated) hashes items into buckets and measures each one:
 
 ```python
 import numpy as np
@@ -45,20 +45,25 @@ report = classifier.report()
 print(report)
 ```
 
-The report shows how items distribute across Dense, Bridge, and Orphan categories.
+The report shows the number of buckets, their sizes, and the mean similarity to bucket centroids.
 
-### Retrieving Items
+### Per-Item Measures
 
 ```python
-# Get item indices by category
-dense_items = classifier.get_dense()
-bridge_items = classifier.get_bridge()
-orphan_items = classifier.get_orphans()
-
-# Get per-item metrics
 bucket_ids = classifier.get_bucket_ids()
 bucket_sizes = classifier.get_bucket_sizes()
-isolation_scores = classifier.get_isolation_scores()
+similarities = classifier.get_centroid_similarities()
+```
+
+### Outlier Candidates
+
+A small bucket does not mean an odd item. To rank items by how far they are from their nearest neighbours, use `loneliness_scores`, which needs no fit:
+
+```python
+from dyf import loneliness_scores
+
+scores = loneliness_scores(embeddings)   # higher = lonelier
+loneliest = np.argsort(-scores)[:50]
 ```
 
 ## Full-Featured Classifier

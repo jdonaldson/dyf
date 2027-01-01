@@ -2,7 +2,27 @@
 
 ## Unreleased
 
+### Added
+
+**`loneliness_scores(embeddings)` ranks outlier candidates**: 1 minus the mean cosine similarity to the 10
+nearest of 1,000 sampled rows, higher is lonelier. Newsgroup posts were hidden among 60,000 rows and the
+top 1% of each measure checked for them:
+
+| measure | filings | arXiv |
+|---|---|---|
+| `loneliness_scores` | 98% | 96% |
+| smallest buckets (14 bits) | 1% | 12% |
+| `isolation_score`, high means isolated | 0% | 0% |
+
 ### Fixed
+
+**The docs called methods that do not exist.** `get_dense()`, `get_bridge()` and `get_orphans()` went away in
+0.3.0, but the README's quick start and the getting-started page still used them, and listed constructor
+arguments that are gone. A test now checks the calls on those pages.
+
+**`isolation_score` was described the wrong way round.** It is low, not high, for a row far from everything.
+The scores themselves are unchanged.
+
 
 **`near_duplicate_clusters` left many near-copies standing in repetitive data.** Two causes: buckets
 of over 4,000 rows were skipped without a warning, and a cluster formed in one table could never join

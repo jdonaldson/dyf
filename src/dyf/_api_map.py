@@ -40,13 +40,14 @@ API_GROUPS: dict[str, APIGroup] = {
         names=("overview", "API_GROUPS"),
     ),
     "density": APIGroup(
-        summary="Classify points as dense / bridge / orphan by LSH bucket density.",
+        summary="Measure each point by its LSH bucket, and rank outlier candidates.",
         start_here="DensityClassifier",
         names=(
             "DensityClassifier",
             "DensityReport",
             "BridgeAnalysis",
             "DensityClassifierFull",
+            "loneliness_scores",
             "EmbedderConfig",
             "LabelerConfig",
             "list_configs",
