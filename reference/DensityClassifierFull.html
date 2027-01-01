@@ -1055,7 +1055,7 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <blockquote class="blockquote">
 <p>classifier = DensityClassifier(embedding_dim=384) classifier.fit(embeddings, categories=categories) print(classifier.report())</p>
 <h1 id="get-raw-metrics">Get raw metrics</h1>
-<p>labels = classifier.get_labels() sparse = labels.filter(pl.col(‘bucket_size’) &lt; 10) isolated = labels.filter(pl.col(‘isolation_score’) &gt; 0.5)</p>
+<p>labels = classifier.get_labels() sparse = labels.filter(pl.col(‘bucket_size’) &lt; 10) # For outlier candidates use dyf.loneliness_scores(embeddings)</p>
 </blockquote>
 </blockquote>
 </blockquote>
@@ -1529,7 +1529,7 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <li>bucket_id: Primary LSH bucket ID</li>
 <li>bucket_size: Number of items in same bucket</li>
 <li>centroid_similarity: Cosine similarity to bucket centroid</li>
-<li>isolation_score: How isolated the item is</li>
+<li>isolation_score: Mean top-k similarity minus the median (LOW for an outlier)</li>
 <li>stability_score: How stable bucket assignment is (0-1)</li>
 <li>category: Category label if provided during fit</li>
 </ul>
@@ -1745,7 +1745,7 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <li>bucket_id: LSH bucket ID</li>
 <li>bucket_size: Number of items in same bucket</li>
 <li>centroid_similarity: Cosine similarity to bucket centroid (0-1)</li>
-<li>isolation_score: How isolated the item is</li>
+<li>isolation_score: Mean top-k similarity minus the median (LOW for an outlier)</li>
 <li>stability_score: How stable bucket assignment is (0-1)</li>
 </ul>
 </section>
@@ -1770,7 +1770,7 @@ gtag('config', 'G-QXBFEQPED2', { 'anonymize_ip': true});
 <li>bucket_id: LSH bucket ID</li>
 <li>bucket_size: Number of items in same bucket</li>
 <li>centroid_similarity: Cosine similarity to bucket centroid (0-1)</li>
-<li>isolation_score: How isolated the item is</li>
+<li>isolation_score: Mean top-k similarity minus the median (LOW for an outlier)</li>
 <li>stability_score: How stable bucket assignment is (0-1)</li>
 </ul>
 </section>
