@@ -108,7 +108,7 @@ API_GROUPS: dict[str, APIGroup] = {
         ),
     ),
     "dedup": APIGroup(
-        summary="Collapse near-duplicates before indexing. Measure first — rates are corpus-dependent.",
+        summary="Collapse near-identical vectors before indexing. Not for text: differing numbers get merged.",
         start_here="near_duplicate_clusters",
         names=(
             "near_duplicate_clusters",

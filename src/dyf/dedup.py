@@ -1,5 +1,13 @@
 """Near-duplicate detection for ingest-time deduplication.
 
+**Not recommended for text.** Embeddings barely move when only a number changes, so passages with
+different prices, doses, codes or dates pass the 0.99 cutoff and one hides the other. On half a
+million MS MARCO passages, 27 of 80 sampled merges whose wording differed joined different facts,
+and search did no better than after removing passages with the same words. Match the words instead.
+It suits rows where a tiny difference is noise, such as adjacent motion-capture frames.
+
+The SEC figures below count those wrong merges as duplicates, so they are not a safe saving.
+
 Motivation, measured on a 229,243-section SEC 10-Q corpus
 (``benchmarks/sequence_arc/sec_dedup_ingest.py``, ``sec_dedup_metric.py``):
 
@@ -349,8 +357,9 @@ def near_duplicate_clusters(
 
     Args:
         embeddings: (n, dim) array-like. Normalised internally; raw vectors are fine.
-        threshold: Cosine similarity above which points are duplicates. 0.99 is
-            near-identical text; loosen with care, since members inherit a representative.
+        threshold: Cosine similarity above which points are duplicates. Text above
+            0.99 can still differ in a number or a name; see the module notes. Loosen with care,
+            since members inherit a representative.
             Identical rows are merged at any threshold; at 1.0 nothing else is, except
             rows that become identical when normalised, such as ``x`` and ``2 * x``.
         n_tables: Sort orders tried in each round. More finds more pairs, linear cost.

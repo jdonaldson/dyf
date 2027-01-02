@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+**The docs no longer recommend `near_duplicate_clusters` or `dedup_for_index` for text.** Embeddings barely
+move when only a number changes, so passages with different prices, doses, codes or dates get merged at
+0.99. On 505,162 MS MARCO v2 passages with TREC 2022 judgements, 27 of 80 sampled merges whose wording
+differed joined different facts, and search did no better than after matching words with case, punctuation
+and spacing ignored. The SEC filings row is gone from the README for the same reason. No code changed.
+
 ## 0.20.1 — 2027-01-01
 
 An independent review of 0.20.0 found these. Scores and clusters of ordinary float32 embeddings are unchanged.

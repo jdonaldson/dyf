@@ -434,11 +434,10 @@ def index_source(
     """Index source code into a .dyf file.
 
     Args:
-        dedup: If set, cosine threshold for ingest-time near-duplicate collapsing (0.99 is
-            a good default). One representative per duplicate cluster is indexed and the
-            mapping is stored as ``orig_index`` / ``dup_members`` fields. Source trees
-            repeat themselves heavily — vendored copies, generated files, boilerplate
-            headers — so this can shrink the index substantially. ``None`` disables it.
+        dedup: If set, cosine threshold for ingest-time near-duplicate collapsing. One
+            representative per cluster is indexed and the mapping is stored as ``orig_index`` /
+            ``dup_members`` fields. Not recommended: chunks that differ only in a number or a
+            name can pass 0.99, and one then hides the other. ``None`` disables it.
     """
     logger.info("Indexing source code")
     logger.info(f"  Source: {source_dir}")

@@ -8,7 +8,7 @@ carrying the same flags.
 
 The copy-paste had already cost something concrete rather than merely being untidy:
 **`--dedup` existed only for source code.** Near-identical video keyframes are the textbook
-case for collapsing duplicates — the README's own table measures 88.3% duplicates on
+case for collapsing duplicates — the README measures 88.3% duplicates on
 adjacent-frame data — and images from a burst shoot are nearly as good a case. Neither
 could use it, because the flag lived in one of the three copies. Unifying the tail gives it
 to all three at once, which is the point: the duplication was not a style problem, it was
@@ -64,7 +64,7 @@ def add_common_index_args(parser, *, default_model: str) -> None:
         metavar="COSINE",
         help=(
             "Collapse near-duplicates above this cosine before indexing (0.99 with no value). "
-            "Measure first — duplicate rates are wildly corpus-dependent."
+            "Not recommended for text or code: items that differ only in a number or a name get merged."
         ),
     )
     parser.add_argument(

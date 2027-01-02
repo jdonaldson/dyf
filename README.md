@@ -224,10 +224,17 @@ before paying to open it.
 > The `--json` payload carries `"schema_version": 0` and is **unstable before v1**; the
 > field is there so callers can detect a change rather than be surprised by one.
 
-### Shrink the Index: Dedup on Ingest
+### Collapse Near-Identical Vectors
 
-Real corpora repeat themselves. Index one representative per near-duplicate cluster and
-carry the mapping as a stored field:
+For data sampled so densely that neighbouring rows say the same thing, such as adjacent
+motion-capture frames, index one representative per cluster and carry the mapping as a stored field.
+
+**Not recommended for text.** Embeddings barely move when only a number changes, so passages with
+different prices, doses, codes or dates pass the 0.99 cutoff and one hides the other. On half a
+million MS MARCO passages, 27 of 80 sampled merges whose wording differed joined different facts, and
+search did no better than after removing passages with the same words. For text, drop exact copies,
+then rows that match once case, punctuation and spacing are ignored. For photos, start with a
+perceptual hash.
 
 ```python
 from dyf import near_duplicate_clusters, build_dyf_tree, write_lazy_index
@@ -247,19 +254,12 @@ with LazyIndex("index.dyf") as idx:
     also_matched = decode_members(hits.fields["dup_members"][0])
 ```
 
-**Measure before enabling — the duplicate rate is wildly corpus-dependent:**
-
-| corpus | dup rate | `.dyf` saving |
-|---|---|---|
-| CMU MoCap (adjacent frames) | 88.3% | **77.1%** |
-| SEC 10-Q (legal boilerplate) | 29.4% | **25.6%** |
-| news / tweets / arxiv / wikipedia | 0.0–1.0% | ~0% |
-
-Curated document collections have almost no near-duplicates; templated or temporally
-oversampled corpora have many. Where duplicates exist, file saving is reliably **~0.87× the
-duplicate rate**. `near_duplicate_clusters` is itself the cheap diagnostic (~1s per 100k
-points), so measure first. (The rates above predate the 0.20 method, which finds more.) Retrieval quality also improves when scored on distinct content,
-because the probe budget stops re-scanning near-identical vectors. No file-format change:
+**Measure before enabling, and read some merged pairs.** On CMU motion capture, 88.3% of frames were
+near-duplicates and the `.dyf` file shrank by **77.1%**. Curated document collections have almost none
+(0.0–1.0% on news, tweets, arXiv and Wikipedia). `near_duplicate_clusters` is itself the cheap
+diagnostic (~1s per 100k points). A high rate on templated text is a warning, not a saving: the repeats
+may differ only in their figures. (These rates predate the 0.20 method, which finds more.)
+No file-format change:
 the mapping is an ordinary utf8 stored field.
 
 ### Adaptive Probing
